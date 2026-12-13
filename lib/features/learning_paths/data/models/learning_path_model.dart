@@ -7,6 +7,7 @@ class LearningPathModel extends LearningPath {
     required super.description,
     required super.difficulty,
     required super.topicCount,
+    super.grade,
   });
 
   factory LearningPathModel.fromJson(Map<String, dynamic> json) =>
@@ -18,6 +19,7 @@ class LearningPathModel extends LearningPath {
           json['difficulty'] as String,
         ),
         topicCount: json['topicCount'] as int,
+        grade: (json['grade'] as num?)?.toInt(),
       );
 
   Map<String, dynamic> toJson() => {
@@ -26,5 +28,6 @@ class LearningPathModel extends LearningPath {
     'description': description,
     'difficulty': difficulty.name,
     'topicCount': topicCount,
+    if (grade != null) 'grade': grade,
   };
 }

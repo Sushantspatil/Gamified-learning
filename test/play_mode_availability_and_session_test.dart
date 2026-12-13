@@ -316,6 +316,47 @@ void main() {
       expect(paths[2].description, contains('MCQ · Sort It Out'));
     });
 
+    test(
+      'identical subject names retain their distinct grades and IDs',
+      () async {
+        final catalog = SubjectCatalogRepository(
+          _FakeSubjectCatalogDatasource([
+            const SubjectCatalog(
+              code: 'economics',
+              name: 'Economics',
+              grade: 11,
+              chapters: [
+                CatalogChapter(
+                  chapterNo: 1,
+                  title: 'Intro',
+                  counts: {'mcq': 1},
+                ),
+              ],
+            ),
+            const SubjectCatalog(
+              code: 'economics12',
+              name: 'Economics',
+              grade: 12,
+              chapters: [
+                CatalogChapter(
+                  chapterNo: 1,
+                  title: 'Intro',
+                  counts: {'mcq': 1},
+                ),
+              ],
+            ),
+          ]),
+        );
+        final paths = await CatalogLearningPathDatasource(
+          () => catalog,
+        ).getLearningPaths();
+        expect(paths.map((p) => p.title), ['Economics', 'Economics']);
+        expect(paths.map((p) => p.grade), [11, 12]);
+        expect(paths.map((p) => p.id).toSet(), hasLength(2));
+        expect(LearningPathModel.fromJson(paths.last.toJson()).grade, 12);
+      },
+    );
+
     test('a subject lists "All chapters" and then its real chapters', () async {
       final ds = CatalogChapterDatasource(repo);
       final chapters = await ds.getChapters('accounting');
@@ -559,6 +600,51 @@ void main() {
         expect(startBtn.onPressed, isNotNull);
       },
     );
+
+    testWidgets('Play distinguishes duplicate subject names by class', (
+      tester,
+    ) async {
+      setWindowSize(tester);
+      final container = ProviderContainer(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(_FakeLocalStorage()),
+          learningPathsProvider.overrideWith(
+            (ref) async => const [
+              LearningPath(
+                id: 'economics12',
+                title: 'Economics',
+                description: '',
+                difficulty: LearningPathDifficulty.beginner,
+                topicCount: 1,
+                grade: 12,
+              ),
+              LearningPath(
+                id: 'economics',
+                title: 'Economics',
+                description: '',
+                difficulty: LearningPathDifficulty.beginner,
+                topicCount: 1,
+                grade: 11,
+              ),
+            ],
+          ),
+          chapterDatasourceProvider.overrideWithValue(_TestChapterDatasource()),
+        ],
+      );
+      addTearDown(container.dispose);
+      await tester.pumpWidget(buildPlayScreen(container: container));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('play-subject-dropdown')));
+      await tester.pumpAndSettle();
+      expect(find.text('Class 11'), findsWidgets);
+      expect(find.text('Class 12'), findsWidgets);
+      await tester.tap(
+        find.byKey(const ValueKey('play-subject-economics12')).last,
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Class 12'), findsOneWidget);
+      expect(find.text('Economics'), findsOneWidget);
+    });
 
     testWidgets(
       'Accounting topic enables all 4 game modes and allows mode selection',

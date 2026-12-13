@@ -8,6 +8,7 @@ class LearningPath extends Equatable {
   final String description;
   final LearningPathDifficulty difficulty;
   final int topicCount;
+  final int? grade;
 
   const LearningPath({
     required this.id,
@@ -15,8 +16,16 @@ class LearningPath extends Equatable {
     required this.description,
     required this.difficulty,
     required this.topicCount,
+    this.grade,
   });
 
   @override
-  List<Object?> get props => [id, title, description, difficulty, topicCount];
+  List<Object?> get props => [
+    id,
+    title,
+    description,
+    difficulty,
+    topicCount,
+    grade,
+  ];
 }

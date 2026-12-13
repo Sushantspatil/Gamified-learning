@@ -577,19 +577,45 @@ class _SubjectDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Use the catalog's grade, not the subject name or an inferred ID suffix.
+    final grades =
+        paths.map((path) => path.grade).whereType<int>().toSet().toList()
+          ..sort();
+    final orderedPaths = [
+      for (final grade in grades) ...paths.where((path) => path.grade == grade),
+      ...paths.where((path) => path.grade == null),
+    ];
     return DropdownButtonFormField<String>(
       key: const Key('play-subject-dropdown'),
-      initialValue: selectedSubjectId,
+      initialValue: paths.any((path) => path.id == selectedSubjectId)
+          ? selectedSubjectId
+          : null,
       isExpanded: true,
       decoration: const InputDecoration(labelText: 'Subject'),
       items: [
-        for (final path in paths)
+        for (final path in orderedPaths)
           DropdownMenuItem(
+            key: ValueKey('play-subject-${path.id}'),
             value: path.id,
-            child: Text(
-              path.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Row(
+              children: [
+                if (path.grade != null) ...[
+                  Text(
+                    'Class ${path.grade}',
+                    style: context.appTextStyles.labelSmall.copyWith(
+                      color: context.themeColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.sm),
+                ],
+                Expanded(
+                  child: Text(
+                    path.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -942,7 +968,10 @@ class PracticeSubjectSelectionScreen extends ConsumerWidget {
             emptyMessage: 'No subjects available yet.',
             itemBuilder: (context, path) => _SelectionCard(
               title: path.title,
-              subtitle: '${path.topicCount} topics',
+              subtitle: [
+                if (path.grade != null) 'Class ${path.grade}',
+                '${path.topicCount} topics',
+              ].join(' • '),
               icon: Icons.school_outlined,
               onTap: () => context.push(
                 RouteNames.practiceSubjectPath(quizType, path.id),

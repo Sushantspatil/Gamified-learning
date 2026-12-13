@@ -23,6 +23,7 @@ class CatalogLearningPathDatasource implements LearningPathDatasource {
             description: describeSubject(s),
             difficulty: LearningPathDifficulty.beginner,
             topicCount: s.chapters.length,
+            grade: s.grade > 0 ? s.grade : null,
           ),
     ];
   }
