@@ -1,4 +1,4 @@
-package com.skillverse.skillverse_app
+package com.skillnova.learn
 
 import io.flutter.embedding.android.FlutterActivity
 

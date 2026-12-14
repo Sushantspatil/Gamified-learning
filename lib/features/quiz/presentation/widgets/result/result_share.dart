@@ -10,7 +10,7 @@ import '../../../../../app/theme/app_colors.dart';
 /// Where a friend gets the app. The link works once the app is live on the
 /// Play Store.
 const String playStoreUrl =
-    'https://play.google.com/store/apps/details?id=com.skillverse.skillverse_app';
+    'https://play.google.com/store/apps/details?id=com.skillnova.learn';
 
 /// The game a result came from, with how it looks on the share card.
 enum ShareMode {
