@@ -29,26 +29,10 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<String?> requestSignUpOtp({
-    required String email,
-    String? password,
-    String? displayName,
-  }) {
-    return _datasource.requestSignUpOtp(
-      email: email,
-      password: password,
-      displayName: displayName,
-    );
-  }
-
-  @override
-  Future<String?> resendSignUpOtp({required String email}) {
-    return _datasource.resendSignUpOtp(email: email);
-  }
-
-  @override
-  Future<void> verifySignUpOtp({required String email, required String otp}) {
-    return _datasource.verifySignUpOtp(email: email, otp: otp);
+  Future<AppUser> loginWithGoogle({required String idToken}) async {
+    final user = await _datasource.loginWithGoogle(idToken: idToken);
+    await _storage.setString(StorageKeys.currentUserId, user.id);
+    return user;
   }
 
   @override

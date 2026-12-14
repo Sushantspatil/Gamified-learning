@@ -131,6 +131,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         );
   }
 
+  void _signInWithGoogle() {
+    ref.read(authControllerProvider.notifier).loginWithGoogle();
+  }
+
   void _triggerErrorShake() {
     HapticFeedback.lightImpact();
     _errorShakeController.forward(from: 0.0);
@@ -339,6 +343,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                                   crossAxisAlignment:
                                       CrossAxisAlignment.stretch,
                                   children: [
+                                    // Primary Google Sign-In Button
+                                    _buildStaggeredSection(
+                                      startInterval: 0.28,
+                                      endInterval: 0.74,
+                                      reduceMotion: reduceMotion,
+                                      child: _GoogleSignInButton(
+                                        onPressed: isLoading
+                                            ? null
+                                            : _signInWithGoogle,
+                                        isLoading: isLoading,
+                                      ),
+                                    ),
+
+                                    SizedBox(height: isCompact ? 12 : 16),
+
+                                    _buildStaggeredSection(
+                                      startInterval: 0.32,
+                                      endInterval: 0.77,
+                                      reduceMotion: reduceMotion,
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Divider(
+                                              color: colors.border.withValues(
+                                                alpha: 0.55,
+                                              ),
+                                            ),
+                                          ),
+                                          Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 12,
+                                            ),
+                                            child: Text(
+                                              'or log in with email',
+                                              style: TextStyle(
+                                                color: colors.textSecondary,
+                                                fontSize: 12.5,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: Divider(
+                                              color: colors.border.withValues(
+                                                alpha: 0.55,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    SizedBox(height: isCompact ? 12 : 16),
+
                                     // Email Field
                                     _buildStaggeredSection(
                                       startInterval: 0.35,
@@ -447,6 +505,83 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
                     ),
                   ),
                 ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GoogleSignInButton extends StatelessWidget {
+  final VoidCallback? onPressed;
+  final bool isLoading;
+
+  const _GoogleSignInButton({
+    required this.onPressed,
+    required this.isLoading,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colors = context.themeColors;
+
+    return SizedBox(
+      height: 50,
+      child: ElevatedButton(
+        key: const Key('google-signin-button'),
+        onPressed: onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: isDark ? Colors.white : colors.surface,
+          foregroundColor: isDark ? const Color(0xFF1F1F1F) : colors.textPrimary,
+          disabledBackgroundColor:
+              (isDark ? Colors.white : colors.surface).withValues(alpha: 0.65),
+          elevation: isDark ? 2 : 1,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.2)
+                  : colors.border,
+            ),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 22,
+              height: 22,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: isDark
+                    ? const Color(0xFFF3F4F6)
+                    : colors.primary.withValues(alpha: 0.1),
+              ),
+              child: const Text(
+                'G',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF4285F4),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Flexible(
+              child: Text(
+                'Continue with Google',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.1,
+                ),
               ),
             ),
           ],

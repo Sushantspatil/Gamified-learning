@@ -8,11 +8,9 @@ class ApiEndpoints {
 
   // Core Authentication & Session
   static const String login = '/auth/login';
+  static const String oauthGoogle = '/auth/google';
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
-  static const String signupSendCode = '/auth/signup/send-code';
-  static const String signupResendCode = '/auth/signup/resend-code';
-  static const String signupVerify = '/auth/signup/verify';
   static const String forgotPassword = '/auth/forgot-password';
   static const String forgotPasswordVerify = '/auth/forgot-password/verify';
   static const String forgotPasswordReset = '/auth/forgot-password/reset';

@@ -49,6 +49,7 @@ dependencies:
   google_mobile_ads: 9.2.0
   in_app_purchase_android: 0.5.5
   rive: 0.14.11
+  google_sign_in: ^7.2.0
 
 dev_dependencies:
   flutter_test:

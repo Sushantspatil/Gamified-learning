@@ -50,36 +50,20 @@ class AuthMockDatasource implements AuthDatasource {
   }
 
   @override
-  Future<String?> requestSignUpOtp({
-    required String email,
-    String? password,
-    String? displayName,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    if (_usersByEmail.containsKey(email)) {
-      throw const AuthException(
-        'An account already exists for this email.',
-        'email-in-use',
-      );
+  Future<UserModel> loginWithGoogle({required String idToken}) async {
+    await Future.delayed(const Duration(milliseconds: 200));
+    if (idToken.trim().isEmpty) {
+      throw const AuthException('Missing Google ID token.', 'invalid-token');
     }
-    return '123456';
-  }
-
-  @override
-  Future<String?> resendSignUpOtp({required String email}) async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    return '123456';
-  }
-
-  @override
-  Future<void> verifySignUpOtp({
-    required String email,
-    required String otp,
-  }) async {
-    await Future.delayed(const Duration(milliseconds: 100));
-    if (otp != '123456') {
-      throw const AuthException('Invalid verification code.', 'invalid-otp');
-    }
+    const email = 'google.user@example.com';
+    return _usersByEmail.putIfAbsent(
+      email,
+      () => UserModel(
+        id: 'mock-google-${_nextId++}',
+        email: email,
+        displayName: 'Google Player',
+      ),
+    );
   }
 
   @override

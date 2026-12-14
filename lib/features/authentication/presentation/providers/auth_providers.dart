@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../../core/errors/app_exception.dart';
 import '../../../../core/network/network_providers.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../data/datasources/auth_datasource.dart';
@@ -7,6 +9,71 @@ import '../../data/datasources/remote/auth_remote_datasource.dart';
 import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
+
+const String _googleWebClientId = String.fromEnvironment(
+  'GOOGLE_WEB_CLIENT_ID',
+);
+
+/// Abstraction over native Google Sign-In so tests can stub ID token retrieval.
+abstract class GoogleOAuthClient {
+  Future<String?> requestIdToken();
+  Future<void> signOut();
+}
+
+class NativeGoogleOAuthClient implements GoogleOAuthClient {
+  bool _initialized = false;
+
+  Future<void> _ensureInitialized() async {
+    if (_initialized) return;
+    final webClientId = _googleWebClientId.trim();
+    if (webClientId.isEmpty) {
+      throw const AuthException(
+        'Google Sign-In is not configured for this build.',
+        'google-not-configured',
+      );
+    }
+    await GoogleSignIn.instance.initialize(serverClientId: webClientId);
+    _initialized = true;
+  }
+
+  @override
+  Future<String?> requestIdToken() async {
+    await _ensureInitialized();
+    try {
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw const AuthException(
+          'Google did not return an ID token. Check your Web Client ID.',
+          'missing-google-id-token',
+        );
+      }
+      return idToken;
+    } on GoogleSignInException catch (e) {
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        return null;
+      }
+      throw AuthException(
+        e.description ?? 'Google Sign-In failed (${e.code.name}).',
+        'google-sign-in-failed',
+      );
+    }
+  }
+
+  @override
+  Future<void> signOut() async {
+    if (!_initialized) return;
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // Best effort: local session cleanup still proceeds.
+    }
+  }
+}
+
+final googleOAuthClientProvider = Provider<GoogleOAuthClient>((ref) {
+  return NativeGoogleOAuthClient();
+});
 
 final authDatasourceProvider = Provider<AuthDatasource>((ref) {
   return AuthRemoteDatasource(
@@ -37,37 +104,25 @@ class AuthController extends AsyncNotifier<AppUser?> {
     );
   }
 
-  Future<bool> requestSignUpOtp({
-    required String email,
-    String? password,
-    String? displayName,
-  }) async {
+  Future<void> loginWithGoogle() async {
+    final previous = state;
     state = const AsyncValue<AppUser?>.loading().copyWithPrevious(state);
     try {
-      await ref
+      final idToken = await ref
+          .read(googleOAuthClientProvider)
+          .requestIdToken();
+      if (idToken == null) {
+        state = previous.hasValue
+            ? previous
+            : const AsyncValue<AppUser?>.data(null);
+        return;
+      }
+      final user = await ref
           .read(authRepositoryProvider)
-          .requestSignUpOtp(
-            email: email,
-            password: password,
-            displayName: displayName,
-          );
-      state = const AsyncValue.data(null);
-      return true;
+          .loginWithGoogle(idToken: idToken);
+      state = AsyncValue.data(user);
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
-      return false;
-    }
-  }
-
-  Future<bool> resendSignUpOtp({required String email}) async {
-    state = const AsyncValue<AppUser?>.loading().copyWithPrevious(state);
-    try {
-      await ref.read(authRepositoryProvider).resendSignUpOtp(email: email);
-      state = const AsyncValue.data(null);
-      return true;
-    } catch (error, stackTrace) {
-      state = AsyncValue.error(error, stackTrace);
-      return false;
     }
   }
 
@@ -75,17 +130,16 @@ class AuthController extends AsyncNotifier<AppUser?> {
     required String email,
     required String password,
     required String displayName,
-    required String otp,
   }) async {
     state = const AsyncValue<AppUser?>.loading().copyWithPrevious(state);
     try {
-      final repository = ref.read(authRepositoryProvider);
-      await repository.verifySignUpOtp(email: email, otp: otp);
-      final user = await repository.signUp(
-        email: email,
-        password: password,
-        displayName: displayName,
-      );
+      final user = await ref
+          .read(authRepositoryProvider)
+          .signUp(
+            email: email,
+            password: password,
+            displayName: displayName,
+          );
       state = AsyncValue.data(user);
       return true;
     } catch (error, stackTrace) {
@@ -95,6 +149,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
   }
 
   Future<void> logout() async {
+    await ref.read(googleOAuthClientProvider).signOut();
     await ref.read(authRepositoryProvider).logout();
     state = const AsyncValue.data(null);
   }

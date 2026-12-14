@@ -374,4 +374,81 @@ void main() {
       expect(find.text('Log In'), findsOneWidget);
     },
   );
+
+  testWidgets('Continue with Google signs in and updates auth state on success', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(storageService),
+          authDatasourceProvider.overrideWithValue(AuthMockDatasource()),
+          googleOAuthClientProvider.overrideWithValue(
+            _FakeGoogleOAuthClient(idToken: 'fake-google-id-token'),
+          ),
+        ],
+        child: _createTestLoginApp(),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    final googleBtn = find.byKey(const Key('google-signin-button'));
+    expect(googleBtn, findsOneWidget);
+    expect(find.text('Continue with Google'), findsOneWidget);
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(LoginScreen)),
+    );
+
+    await tester.ensureVisible(googleBtn);
+    await tester.tap(googleBtn);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
+
+    final user = container.read(authControllerProvider).valueOrNull;
+    expect(user, isNotNull);
+    expect(user!.email, 'google.user@example.com');
+    expect(user.displayName, 'Google Player');
+  });
+
+  testWidgets('Continue with Google stays on login when user cancels', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          localStorageServiceProvider.overrideWithValue(storageService),
+          authDatasourceProvider.overrideWithValue(AuthMockDatasource()),
+          googleOAuthClientProvider.overrideWithValue(
+            _FakeGoogleOAuthClient(idToken: null),
+          ),
+        ],
+        child: _createTestLoginApp(),
+      ),
+    );
+
+    await tester.pumpAndSettle();
+
+    final googleBtn = find.byKey(const Key('google-signin-button'));
+    await tester.ensureVisible(googleBtn);
+    await tester.tap(googleBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Welcome back'), findsOneWidget);
+    expect(find.text('Dashboard Screen'), findsNothing);
+  });
+}
+
+class _FakeGoogleOAuthClient implements GoogleOAuthClient {
+  final String? idToken;
+
+  _FakeGoogleOAuthClient({required this.idToken});
+
+  @override
+  Future<String?> requestIdToken() async => idToken;
+
+  @override
+  Future<void> signOut() async {}
 }

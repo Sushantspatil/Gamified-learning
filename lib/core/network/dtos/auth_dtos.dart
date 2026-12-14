@@ -13,39 +13,12 @@ class LoginRequestDto {
   };
 }
 
-class SignupSendCodeRequestDto {
-  final String email;
-  final String password;
-  final String displayName;
+class GoogleLoginRequestDto {
+  final String idToken;
 
-  const SignupSendCodeRequestDto({
-    required this.email,
-    required this.password,
-    required this.displayName,
-  });
+  const GoogleLoginRequestDto({required this.idToken});
 
-  Map<String, dynamic> toJson() => {
-    'email': email.trim(),
-    'password': password,
-    'displayName': displayName.trim(),
-  };
-}
-
-class SignupResendCodeRequestDto {
-  final String email;
-
-  const SignupResendCodeRequestDto({required this.email});
-
-  Map<String, dynamic> toJson() => {'email': email.trim()};
-}
-
-class SignupVerifyRequestDto {
-  final String email;
-  final String code;
-
-  const SignupVerifyRequestDto({required this.email, required this.code});
-
-  Map<String, dynamic> toJson() => {'email': email.trim(), 'code': code.trim()};
+  Map<String, dynamic> toJson() => {'idToken': idToken.trim()};
 }
 
 class AuthTokensDto {
@@ -122,30 +95,5 @@ class LoginSuccessResponseDto {
             ? AuthClientDto.fromJson(json['client'] as Map<String, dynamic>)
             : null,
         message: json['message'] as String?,
-      );
-}
-
-class SignupSendCodeResponseDto {
-  final String email;
-  final int cooldownSeconds;
-  final int expiresIn;
-  final String? message;
-  final String? otp;
-
-  const SignupSendCodeResponseDto({
-    required this.email,
-    required this.cooldownSeconds,
-    required this.expiresIn,
-    this.message,
-    this.otp,
-  });
-
-  factory SignupSendCodeResponseDto.fromJson(Map<String, dynamic> json) =>
-      SignupSendCodeResponseDto(
-        email: json['email'] as String? ?? '',
-        cooldownSeconds: json['cooldownSeconds'] as int? ?? 60,
-        expiresIn: json['expiresIn'] as int? ?? 600,
-        message: json['message'] as String?,
-        otp: json['otp'] as String?,
       );
 }

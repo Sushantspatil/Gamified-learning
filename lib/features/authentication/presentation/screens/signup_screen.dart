@@ -31,9 +31,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _otpController = TextEditingController();
   final _passwordFocusNode = FocusNode();
-  bool _isOtpRequested = false;
 
   late final AnimationController _entranceController;
   late final AnimationController _ambientController;
@@ -82,7 +80,6 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
-    _otpController.dispose();
     _passwordFocusNode.dispose();
     _entranceController.dispose();
     _ambientController.dispose();
@@ -92,51 +89,19 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final controller = ref.read(authControllerProvider.notifier);
-    if (!_isOtpRequested) {
-      final sent = await controller.requestSignUpOtp(
-        email: _emailController.text.trim(),
-        password: _passwordController.text,
-        displayName: _nameController.text.trim(),
-      );
-      if (!mounted || !sent) return;
-
-      setState(() => _isOtpRequested = true);
-      _showMessage('Verification code sent to ${_emailController.text.trim()}');
-      return;
-    }
-
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    await controller.signUp(
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      displayName: _nameController.text.trim(),
-      otp: _otpController.text.trim(),
-    );
-  }
-
-  Future<void> _resendOtp() async {
-    final sent = await ref
+    await ref
         .read(authControllerProvider.notifier)
-        .resendSignUpOtp(email: _emailController.text.trim());
-    if (!mounted || !sent) return;
-    _otpController.clear();
-    _showMessage('A new verification code was sent.');
+        .signUp(
+          email: _emailController.text.trim(),
+          password: _passwordController.text,
+          displayName: _nameController.text.trim(),
+        );
   }
 
-  void _editDetails() {
-    _otpController.clear();
-    setState(() => _isOtpRequested = false);
-  }
-
-  /// The back arrow: from the code step to the details, from the details to
-  /// the login screen.
+  /// The back arrow returns to the login screen.
   void _goBack() {
-    if (_isOtpRequested) {
-      _editDetails();
-    } else {
-      context.go(RouteNames.login);
-    }
+    context.go(RouteNames.login);
   }
 
   void _showMessage(String message) {
@@ -214,7 +179,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             ),
             SizedBox(height: isCompact ? 6 : 10),
             Text(
-              _isOtpRequested ? 'Verify your email' : 'Create your account',
+              'Create your account',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.textPrimary,
@@ -225,9 +190,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
             ),
             const SizedBox(height: 4),
             Text(
-              _isOtpRequested
-                  ? 'Enter the 6-digit code sent to ${_emailController.text.trim()}.'
-                  : 'Start learning and earning XP.',
+              'Start learning and earning XP.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: colors.textSecondary,
@@ -236,133 +199,94 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
               ),
             ),
             SizedBox(height: isCompact ? 14 : 20),
-            if (_isOtpRequested)
-              AnimatedLoginField(
-                key: const Key('signup-otp-field'),
-                controller: _otpController,
-                hintText: '6-digit verification code',
-                prefixIcon: Icons.verified_user_outlined,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                onFieldSubmitted: _submit,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  LengthLimitingTextInputFormatter(6),
-                ],
-                validator: (value) {
-                  if (value == null || value.length != 6) {
-                    return 'Enter the 6-digit verification code';
-                  }
-                  return null;
-                },
-              )
-            else ...[
-              AnimatedLoginField(
-                controller: _nameController,
-                hintText: 'Display name',
-                prefixIcon: Icons.person_outline_rounded,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.nickname],
-                validator: (value) {
-                  if (value == null || value.trim().isEmpty) {
-                    return 'Enter a display name';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: gap),
-              AnimatedLoginField(
-                controller: _emailController,
-                hintText: 'Email',
-                prefixIcon: Icons.mail_outline_rounded,
-                keyboardType: TextInputType.emailAddress,
-                autofillHints: const [AutofillHints.email],
-                validator: (value) {
-                  if (value == null || !value.contains('@')) {
-                    return 'Enter a valid email';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: gap),
-              AnimatedLoginField(
-                controller: _passwordController,
-                focusNode: _passwordFocusNode,
-                hintText: 'Password',
-                prefixIcon: Icons.lock_outline_rounded,
-                isPassword: true,
-                autofillHints: const [AutofillHints.newPassword],
-                validator: (value) {
-                  if (value == null || value.length < 6) {
-                    return 'Password must be at least 6 characters';
-                  }
-                  return null;
-                },
-              ),
-              SizedBox(height: gap),
-              AnimatedLoginField(
-                controller: _confirmPasswordController,
-                hintText: 'Confirm password',
-                prefixIcon: Icons.lock_reset_rounded,
-                isPassword: true,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.newPassword],
-                onFieldSubmitted: _submit,
-                validator: (value) {
-                  if (value != _passwordController.text) {
-                    return 'Passwords do not match';
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 8),
-              _PasswordChecklist(
-                password: _passwordController,
-                confirm: _confirmPasswordController,
-              ),
-            ],
+            AnimatedLoginField(
+              controller: _nameController,
+              hintText: 'Display name',
+              prefixIcon: Icons.person_outline_rounded,
+              textCapitalization: TextCapitalization.words,
+              autofillHints: const [AutofillHints.nickname],
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return 'Enter a display name';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: gap),
+            AnimatedLoginField(
+              controller: _emailController,
+              hintText: 'Email',
+              prefixIcon: Icons.mail_outline_rounded,
+              keyboardType: TextInputType.emailAddress,
+              autofillHints: const [AutofillHints.email],
+              validator: (value) {
+                if (value == null || !value.contains('@')) {
+                  return 'Enter a valid email';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: gap),
+            AnimatedLoginField(
+              controller: _passwordController,
+              focusNode: _passwordFocusNode,
+              hintText: 'Password',
+              prefixIcon: Icons.lock_outline_rounded,
+              isPassword: true,
+              autofillHints: const [AutofillHints.newPassword],
+              validator: (value) {
+                if (value == null || value.length < 6) {
+                  return 'Password must be at least 6 characters';
+                }
+                return null;
+              },
+            ),
+            SizedBox(height: gap),
+            AnimatedLoginField(
+              controller: _confirmPasswordController,
+              hintText: 'Confirm password',
+              prefixIcon: Icons.lock_reset_rounded,
+              isPassword: true,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.newPassword],
+              onFieldSubmitted: _submit,
+              validator: (value) {
+                if (value != _passwordController.text) {
+                  return 'Passwords do not match';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 8),
+            _PasswordChecklist(
+              password: _passwordController,
+              confirm: _confirmPasswordController,
+            ),
             SizedBox(height: isCompact ? 12 : 18),
             AnimatedLoginButton(
               onPressed: _submit,
               isLoading: isLoading,
               ambientAnimation: _ambientController,
               reduceMotion: reduceMotion,
-              label: _isOtpRequested
-                  ? 'Verify and create account'
-                  : 'Send verification code',
-              loadingLabel: _isOtpRequested
-                  ? 'Creating account...'
-                  : 'Sending...',
-              icon: _isOtpRequested
-                  ? Icons.check_rounded
-                  : Icons.arrow_forward_rounded,
+              label: 'Create account',
+              loadingLabel: 'Creating account...',
+              icon: Icons.check_rounded,
             ),
             SizedBox(height: isCompact ? 4 : 10),
-            if (_isOtpRequested) ...[
-              TextButton(
-                onPressed: isLoading ? null : _resendOtp,
-                child: const Text('Resend code'),
-              ),
-              TextButton(
-                onPressed: isLoading ? null : _editDetails,
-                child: const Text('Change account details'),
-              ),
-            ] else
-              Center(
-                child: TextButton(
-                  onPressed: () => context.go(RouteNames.login),
-                  style: TextButton.styleFrom(
-                    foregroundColor: colors.primary,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
+            Center(
+              child: TextButton(
+                onPressed: () => context.go(RouteNames.login),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.primary,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
                   ),
-                  child: const Text(
-                    'Already have an account? Log in',
-                    style: TextStyle(
-                      fontSize: 14.5,
+                ),
+                child: const Text(
+                  'Already have an account? Log in',
+                  style: TextStyle(
+                    fontSize: 14.5,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
