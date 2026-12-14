@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024">
+  <title>SkillVerse</title>
+  <defs>
+    <linearGradient id="night" gradientUnits="userSpaceOnUse" x1="50" y1="0" x2="50" y2="100">
+      <stop stop-color="#1A235D"/>
+      <stop offset="1" stop-color="#0E0D31"/>
+    </linearGradient>
+    <linearGradient id="ice" gradientUnits="userSpaceOnUse" x1="20" y1="22" x2="55" y2="75">
+      <stop stop-color="#FFFFFF"/>
+      <stop offset=".5" stop-color="#91F1FF"/>
+      <stop offset="1" stop-color="#4FACFF"/>
+    </linearGradient>
+    <linearGradient id="violet" gradientUnits="userSpaceOnUse" x1="75" y1="25" x2="44" y2="79">
+      <stop stop-color="#DC9FFF"/>
+      <stop offset=".5" stop-color="#AA90FF"/>
+      <stop offset="1" stop-color="#7968FF"/>
+    </linearGradient>
+    <linearGradient id="cyan" gradientUnits="userSpaceOnUse" x1="20" y1="66" x2="84" y2="16">
+      <stop stop-color="#30CEFF"/>
+      <stop offset=".5" stop-color="#79F6FF"/>
+      <stop offset="1" stop-color="#23DAFF"/>
+    </linearGradient>
+    <linearGradient id="gold" gradientUnits="userSpaceOnUse" x1="46" y1="17" x2="46" y2="30">
+      <stop stop-color="#FFE17A"/>
+      <stop offset="1" stop-color="#FFB82E"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="url(#night)"/>
+  <g id="mark" transform="translate(-.5 .5)">
+    <path fill="url(#violet)" d="M47.5 50.1 55.3 34.9 Q57.4 30.8 62.2 29.35 L74 25.75 Q78.6 24.35 76.5 28.8 C72.2 36.2 61.4 45.65 48.4 53.35 L45 52 Z M39.5 72.6 C47 69.9 55.4 65.8 62.4 61.5 L54 80 Q49 90 43.5 80 Z"/>
+    <path fill="url(#ice)" d="M15 25 Q13.3 21.5 17 22.65 L31.5 27.1 Q36.8 28.7 39.3 33.7 L48.95 53.02 Q40.6 58 33.4 61 Z"/>
+    <path fill="url(#cyan)" d="M20 48 C-14 100 89 59 89 23 C89 12 74 14 56 25 C100 9 79 39 50 56 C30 67.72 9 75 20 48 Z"/>
+    <circle fill="url(#gold)" cx="46.5" cy="23.8" r="6.3"/>
+  </g>
+</svg>

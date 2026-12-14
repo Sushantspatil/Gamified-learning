@@ -4,7 +4,7 @@
     <!-- Daily reminders: lets scheduled reminders survive a phone restart. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="skillverse_app"
+        android:label="SkillVerse"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

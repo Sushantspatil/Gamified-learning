@@ -3,4 +3,4 @@
      look the notification icon up by name at run time, so keep it, or reminders could
      silently fail to show in the release app. -->
 <resources xmlns:tools="http://schemas.android.com/tools"
-    tools:keep="@mipmap/ic_launcher" />
+    tools:keep="@drawable/ic_notification" />
