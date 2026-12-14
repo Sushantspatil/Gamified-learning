@@ -197,17 +197,20 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         _triggerErrorShake();
         final err = next.error;
         final message = err is AppException ? err.message : err.toString();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: colors.surfaceElevated,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: AppDimensions.radiusMd,
-              side: BorderSide(color: colors.error, width: 1),
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(message),
+              duration: const Duration(seconds: 6),
+              backgroundColor: colors.surfaceElevated,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: AppDimensions.radiusMd,
+                side: BorderSide(color: colors.error, width: 1),
+              ),
             ),
-          ),
-        );
+          );
       }
     });
 

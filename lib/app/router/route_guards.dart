@@ -36,7 +36,7 @@ class RouteGuards {
     // be true here with hasValue also true — that must NOT be treated as
     // "still resolving", or it would yank the user off whatever screen
     // they're on mid-mutation.
-    if (authState.isLoading && !authState.hasValue) {
+    if (!isAuthRoute && authState.isLoading && !authState.hasValue) {
       return isSplash ? null : RouteNames.splash;
     }
 

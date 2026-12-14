@@ -50,11 +50,21 @@ class NativeGoogleOAuthClient implements GoogleOAuthClient {
       }
       return idToken;
     } on GoogleSignInException catch (e) {
-      if (e.code == GoogleSignInExceptionCode.canceled) {
+      final desc = (e.description ?? '').trim();
+      final isPlainUserCancel =
+          e.code == GoogleSignInExceptionCode.canceled &&
+          (desc.isEmpty ||
+              (desc.toLowerCase().contains('cancel') &&
+                  !desc.contains('[') &&
+                  !desc.toLowerCase().contains('developer') &&
+                  !desc.toLowerCase().contains('config')));
+      if (isPlainUserCancel) {
         return null;
       }
       throw AuthException(
-        e.description ?? 'Google Sign-In failed (${e.code.name}).',
+        desc.isNotEmpty
+            ? 'Google Sign-In failed (${e.code.name}): $desc'
+            : 'Google Sign-In failed (${e.code.name}).',
         'google-sign-in-failed',
       );
     }
