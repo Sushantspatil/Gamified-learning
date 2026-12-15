@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:skillverse_app/core/errors/app_exception.dart';
 import 'package:skillverse_app/core/network/api_client.dart';
 import 'package:skillverse_app/core/network/api_config.dart';
 import 'package:skillverse_app/core/storage/local_storage_service.dart';
@@ -137,6 +138,49 @@ void main() {
         storage.getString(StorageKeys.refreshToken),
         'google-refresh-token',
       );
+
+      client.close();
+    },
+  );
+
+  test(
+    'loginWithGoogle 401 does not trigger /auth/refresh even with stale refresh token',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        StorageKeys.refreshToken: 'stale-refresh-token',
+      });
+      final storage = await LocalStorageService.create();
+      final requests = <http.Request>[];
+      final client = ApiClient(
+        config: const ApiConfig(baseUrl: 'https://example.test/api/v1'),
+        storage: storage,
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          return http.Response(
+            jsonEncode({
+              'success': false,
+              'message': 'invalid or expired google id token',
+            }),
+            401,
+          );
+        }),
+      );
+      final datasource = AuthRemoteDatasource(
+        apiClient: client,
+        storage: storage,
+      );
+
+      await expectLater(
+        () => datasource.loginWithGoogle(idToken: 'bad-token'),
+        throwsA(
+          isA<AuthException>().having(
+            (e) => e.message,
+            'message',
+            'invalid or expired google id token',
+          ),
+        ),
+      );
+      expect(requests.map((r) => r.url.path), ['/api/v1/auth/google']);
 
       client.close();
     },

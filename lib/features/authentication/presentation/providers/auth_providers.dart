@@ -10,9 +10,11 @@ import '../../data/repositories/auth_repository_impl.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/repositories/auth_repository.dart';
 
-const String _googleWebClientId = String.fromEnvironment(
+const String _envGoogleWebClientId = String.fromEnvironment(
   'GOOGLE_WEB_CLIENT_ID',
 );
+const String _defaultGoogleWebClientId =
+    '110012920462-qm18b0p97rghiifu14jmqp5go90jhtdv.apps.googleusercontent.com';
 
 /// Abstraction over native Google Sign-In so tests can stub ID token retrieval.
 abstract class GoogleOAuthClient {
@@ -25,13 +27,8 @@ class NativeGoogleOAuthClient implements GoogleOAuthClient {
 
   Future<void> _ensureInitialized() async {
     if (_initialized) return;
-    final webClientId = _googleWebClientId.trim();
-    if (webClientId.isEmpty) {
-      throw const AuthException(
-        'Google Sign-In is not configured for this build.',
-        'google-not-configured',
-      );
-    }
+    final envId = _envGoogleWebClientId.trim();
+    final webClientId = envId.isNotEmpty ? envId : _defaultGoogleWebClientId;
     await GoogleSignIn.instance.initialize(serverClientId: webClientId);
     _initialized = true;
   }
@@ -39,6 +36,12 @@ class NativeGoogleOAuthClient implements GoogleOAuthClient {
   @override
   Future<String?> requestIdToken() async {
     await _ensureInitialized();
+    if (!GoogleSignIn.instance.supportsAuthenticate()) {
+      throw const AuthException(
+        'Google Sign-In is not supported on this platform build.',
+        'google-unsupported-platform',
+      );
+    }
     try {
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
@@ -132,6 +135,7 @@ class AuthController extends AsyncNotifier<AppUser?> {
           .loginWithGoogle(idToken: idToken);
       state = AsyncValue.data(user);
     } catch (error, stackTrace) {
+      await ref.read(googleOAuthClientProvider).signOut();
       state = AsyncValue.error(error, stackTrace);
     }
   }

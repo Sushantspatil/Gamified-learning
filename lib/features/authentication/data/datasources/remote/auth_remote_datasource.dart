@@ -74,9 +74,13 @@ class AuthRemoteDatasource implements AuthDatasource {
   }) async {
     final resDto = LoginSuccessResponseDto.fromJson(response);
 
-    if (resDto.accessToken.isNotEmpty) {
-      await _storage.setString(StorageKeys.authToken, resDto.accessToken);
+    if (resDto.accessToken.isEmpty) {
+      throw const AuthException(
+        'Authentication server did not return an access token.',
+        'missing-access-token',
+      );
     }
+    await _storage.setString(StorageKeys.authToken, resDto.accessToken);
     if (resDto.refreshToken.isNotEmpty) {
       await _storage.setString(StorageKeys.refreshToken, resDto.refreshToken);
     }

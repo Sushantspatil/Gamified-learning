@@ -231,6 +231,7 @@ class ApiClient {
   }) async {
     if (response.statusCode != 401 ||
         endpoint.contains(ApiEndpoints.login) ||
+        endpoint.contains(ApiEndpoints.oauthGoogle) ||
         endpoint.contains(ApiEndpoints.refresh)) {
       return response;
     }
