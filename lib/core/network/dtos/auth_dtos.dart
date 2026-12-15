@@ -21,6 +21,24 @@ class GoogleLoginRequestDto {
   Map<String, dynamic> toJson() => {'idToken': idToken.trim()};
 }
 
+class SignupRequestDto {
+  final String displayName;
+  final String email;
+  final String password;
+
+  const SignupRequestDto({
+    required this.displayName,
+    required this.email,
+    required this.password,
+  });
+
+  Map<String, dynamic> toJson() => {
+    'displayName': displayName.trim(),
+    'email': email.trim(),
+    'password': password,
+  };
+}
+
 class AuthTokensDto {
   final String accessToken;
   final String refreshToken;

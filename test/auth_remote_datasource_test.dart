@@ -185,4 +185,67 @@ void main() {
       client.close();
     },
   );
+
+  test(
+    'signUp posts displayName, email, password to /auth/signup and persists tokens',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final storage = await LocalStorageService.create();
+      final requests = <http.Request>[];
+      final client = ApiClient(
+        config: const ApiConfig(baseUrl: 'https://example.test/api/v1'),
+        storage: storage,
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          if (request.url.path.endsWith('/auth/signup')) {
+            return http.Response(
+              jsonEncode({
+                'success': true,
+                'data': {
+                  'accessToken': 'signup-access-token',
+                  'refreshToken': 'signup-refresh-token',
+                  'tokenType': 'Bearer',
+                  'expiresIn': 2592000,
+                  'client': {
+                    'id': 101,
+                    'email': 'new@example.com',
+                    'username': 'New Learner',
+                  },
+                },
+              }),
+              201,
+            );
+          }
+          return http.Response(jsonEncode({'data': <String, dynamic>{}}), 200);
+        }),
+      );
+      final datasource = AuthRemoteDatasource(
+        apiClient: client,
+        storage: storage,
+      );
+
+      final user = await datasource.signUp(
+        displayName: ' New Learner ',
+        email: ' new@example.com ',
+        password: 'password123',
+      );
+
+      expect(requests.map((r) => r.url.path), ['/api/v1/auth/signup']);
+      expect(jsonDecode(requests[0].body), {
+        'displayName': 'New Learner',
+        'email': 'new@example.com',
+        'password': 'password123',
+      });
+      expect(user.id, '101');
+      expect(user.email, 'new@example.com');
+      expect(user.displayName, 'New Learner');
+      expect(storage.getString(StorageKeys.authToken), 'signup-access-token');
+      expect(
+        storage.getString(StorageKeys.refreshToken),
+        'signup-refresh-token',
+      );
+
+      client.close();
+    },
+  );
 }

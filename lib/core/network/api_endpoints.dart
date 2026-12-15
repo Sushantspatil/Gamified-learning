@@ -8,6 +8,7 @@ class ApiEndpoints {
 
   // Core Authentication & Session
   static const String login = '/auth/login';
+  static const String signup = '/auth/signup';
   static const String oauthGoogle = '/auth/google';
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';

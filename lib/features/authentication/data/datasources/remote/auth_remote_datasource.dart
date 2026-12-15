@@ -110,7 +110,29 @@ class AuthRemoteDatasource implements AuthDatasource {
     required String password,
     required String displayName,
   }) async {
-    return await login(email: email, password: password);
+    try {
+      final requestDto = SignupRequestDto(
+        displayName: displayName,
+        email: email,
+        password: password,
+      );
+      final response = await _apiClient.post(
+        ApiEndpoints.signup,
+        body: requestDto.toJson(),
+      );
+
+      if (response is Map<String, dynamic>) {
+        return await _persistLoginResponse(response, fallbackEmail: email);
+      }
+    } on NetworkException catch (e) {
+      developer.log('Backend unreachable ($e)', name: 'AuthRemote');
+      rethrow;
+    }
+
+    throw const AuthException(
+      'Invalid response from authentication server.',
+      'invalid-response',
+    );
   }
 
   @override
