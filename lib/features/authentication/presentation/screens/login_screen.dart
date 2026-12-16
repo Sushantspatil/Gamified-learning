@@ -556,25 +556,7 @@ class _GoogleSignInButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: isDark
-                    ? const Color(0xFFF3F4F6)
-                    : colors.primary.withValues(alpha: 0.1),
-              ),
-              child: const Text(
-                'G',
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFF4285F4),
-                ),
-              ),
-            ),
+            const _GoogleLogoIcon(size: 20),
             const SizedBox(width: 10),
             const Flexible(
               child: Text(
@@ -592,4 +574,89 @@ class _GoogleSignInButton extends StatelessWidget {
       ),
     );
   }
+}
+
+class _GoogleLogoIcon extends StatelessWidget {
+  final double size;
+
+  const _GoogleLogoIcon({this.size = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(painter: _GoogleLogoPainter()),
+    );
+  }
+}
+
+class _GoogleLogoPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final scale = size.width / 24.0;
+    canvas.save();
+    canvas.scale(scale, scale);
+
+    // Blue right bar & bottom-right arc
+    final bluePaint = Paint()..color = const Color(0xFF4285F4);
+    final bluePath = Path()
+      ..moveTo(23.745, 12.27)
+      ..cubicTo(23.745, 11.48, 23.675, 10.73, 23.555, 10.0)
+      ..lineTo(12.245, 10.0)
+      ..lineTo(12.245, 14.51)
+      ..lineTo(18.725, 14.51)
+      ..cubicTo(18.435, 15.99, 17.585, 17.24, 16.325, 18.09)
+      ..lineTo(16.325, 21.09)
+      ..lineTo(20.185, 21.09)
+      ..cubicTo(22.445, 19.01, 23.745, 15.93, 23.745, 12.27)
+      ..close();
+    canvas.drawPath(bluePath, bluePaint);
+
+    // Green bottom arc
+    final greenPaint = Paint()..color = const Color(0xFF34A853);
+    final greenPath = Path()
+      ..moveTo(12.245, 24.0)
+      ..cubicTo(15.485, 24.0, 18.205, 22.92, 20.185, 21.09)
+      ..lineTo(16.325, 18.09)
+      ..cubicTo(15.245, 18.81, 13.875, 19.25, 12.245, 19.25)
+      ..cubicTo(9.115, 19.25, 6.455, 17.14, 5.505, 14.29)
+      ..lineTo(1.515, 14.29)
+      ..lineTo(1.515, 17.38)
+      ..cubicTo(3.485, 21.29, 7.545, 24.0, 12.245, 24.0)
+      ..close();
+    canvas.drawPath(greenPath, greenPaint);
+
+    // Yellow left arc
+    final yellowPaint = Paint()..color = const Color(0xFFFBBC05);
+    final yellowPath = Path()
+      ..moveTo(5.505, 14.29)
+      ..cubicTo(5.265, 13.57, 5.125, 12.80, 5.125, 12.0)
+      ..cubicTo(5.125, 11.20, 5.265, 10.43, 5.505, 9.71)
+      ..lineTo(5.505, 6.62)
+      ..lineTo(1.515, 6.62)
+      ..cubicTo(0.705, 8.23, 0.245, 10.06, 0.245, 12.0)
+      ..cubicTo(0.245, 13.94, 0.705, 15.77, 1.515, 17.38)
+      ..lineTo(5.505, 14.29)
+      ..close();
+    canvas.drawPath(yellowPath, yellowPaint);
+
+    // Red top arc
+    final redPaint = Paint()..color = const Color(0xFFEA4335);
+    final redPath = Path()
+      ..moveTo(12.245, 4.75)
+      ..cubicTo(14.015, 4.75, 15.595, 5.36, 16.845, 6.55)
+      ..lineTo(20.275, 3.12)
+      ..cubicTo(18.195, 1.19, 15.485, 0.0, 12.245, 0.0)
+      ..cubicTo(7.545, 0.0, 3.485, 2.71, 1.515, 6.62)
+      ..lineTo(5.505, 9.71)
+      ..cubicTo(6.455, 6.86, 9.115, 4.75, 12.245, 4.75)
+      ..close();
+    canvas.drawPath(redPath, redPaint);
+
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
