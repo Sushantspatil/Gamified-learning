@@ -42,6 +42,9 @@ class NativeGoogleOAuthClient implements GoogleOAuthClient {
         'google-unsupported-platform',
       );
     }
+    // Clear any stale/stuck Android Credential Manager state before prompting,
+    // which prevents `[16] Account reauth failed` after backend logouts or restarts.
+    await _signOutQuietly();
     try {
       final account = await GoogleSignIn.instance.authenticate();
       final idToken = account.authentication.idToken;
@@ -53,6 +56,7 @@ class NativeGoogleOAuthClient implements GoogleOAuthClient {
       }
       return idToken;
     } on GoogleSignInException catch (e) {
+      await _signOutQuietly();
       final desc = (e.description ?? '').trim();
       final isPlainUserCancel =
           e.code == GoogleSignInExceptionCode.canceled &&
@@ -73,10 +77,18 @@ class NativeGoogleOAuthClient implements GoogleOAuthClient {
     }
   }
 
+  Future<void> _signOutQuietly() async {
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // Best effort: local session cleanup still proceeds.
+    }
+  }
+
   @override
   Future<void> signOut() async {
-    if (!_initialized) return;
     try {
+      await _ensureInitialized();
       await GoogleSignIn.instance.signOut();
     } catch (_) {
       // Best effort: local session cleanup still proceeds.

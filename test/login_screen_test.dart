@@ -439,10 +439,28 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Dashboard Screen'), findsNothing);
   });
+
+  test('AuthController.logout calls GoogleOAuthClient.signOut', () async {
+    final fakeOAuth = _FakeGoogleOAuthClient(idToken: 'fake-token');
+    final container = ProviderContainer(
+      overrides: [
+        localStorageServiceProvider.overrideWithValue(storageService),
+        authDatasourceProvider.overrideWithValue(AuthMockDatasource()),
+        googleOAuthClientProvider.overrideWithValue(fakeOAuth),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container.read(authControllerProvider.future);
+    await container.read(authControllerProvider.notifier).logout();
+
+    expect(fakeOAuth.signOutCalls, 1);
+  });
 }
 
 class _FakeGoogleOAuthClient implements GoogleOAuthClient {
   final String? idToken;
+  int signOutCalls = 0;
 
   _FakeGoogleOAuthClient({required this.idToken});
 
@@ -450,5 +468,7 @@ class _FakeGoogleOAuthClient implements GoogleOAuthClient {
   Future<String?> requestIdToken() async => idToken;
 
   @override
-  Future<void> signOut() async {}
+  Future<void> signOut() async {
+    signOutCalls++;
+  }
 }
