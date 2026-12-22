@@ -303,6 +303,10 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     final chaptersAsync = selectedSubjectId == null
         ? null
         : ref.watch(chaptersProvider(selectedSubjectId));
+    final availability = ref.watch(
+      gameModeAvailabilityProvider(_selectedTopicId),
+    );
+    final canStart = _canStartWith(availability);
 
     return GameScaffold(
       appBar: AppBar(
@@ -338,7 +342,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                       ),
                     )
                   : const Icon(Icons.play_arrow_rounded),
-              onPressed: _canStart ? _onStartGame : null,
+              onPressed: canStart ? _onStartGame : null,
             ),
           ],
         ),
@@ -441,6 +445,13 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
   }
 
   bool get _canStart {
+    final availability = ref.read(
+      gameModeAvailabilityProvider(_selectedTopicId),
+    );
+    return _canStartWith(availability);
+  }
+
+  bool _canStartWith(Map<QuestionType, GameModeAvailability> availability) {
     if (_selectedSubjectId == null ||
         _selectedChapterId == null ||
         _selectedTopicId == null ||
@@ -448,9 +459,6 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
         _isStartingGame) {
       return false;
     }
-    final availability = ref.read(
-      gameModeAvailabilityProvider(_selectedTopicId),
-    );
     return availability[_selectedMode]?.isEnabled ?? false;
   }
 }
@@ -639,28 +647,33 @@ class _ChapterDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return DropdownButtonFormField<String>(
-      key: const Key('play-chapter-dropdown'),
-      initialValue: selectedChapterId,
-      isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Chapter'),
-      hint: selectedSubjectId == null
-          ? const Text('Select a subject first')
-          : null,
-      items: [
-        for (final chapter in chapters)
-          DropdownMenuItem(
-            value: chapter.id,
-            child: Text(
-              chapter.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+    return KeyedSubtree(
+      key: ValueKey(
+        'chapter-${selectedSubjectId ?? "none"}-${selectedChapterId ?? "none"}',
+      ),
+      child: DropdownButtonFormField<String>(
+        key: const Key('play-chapter-dropdown'),
+        initialValue: selectedChapterId,
+        isExpanded: true,
+        decoration: const InputDecoration(labelText: 'Chapter'),
+        hint: selectedSubjectId == null
+            ? const Text('Select a subject first')
+            : null,
+        items: [
+          for (final chapter in chapters)
+            DropdownMenuItem(
+              value: chapter.id,
+              child: Text(
+                chapter.title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
-      ],
-      onChanged: selectedSubjectId == null || chapters.isEmpty
-          ? null
-          : onChanged,
+        ],
+        onChanged: selectedSubjectId == null || chapters.isEmpty
+            ? null
+            : onChanged,
+      ),
     );
   }
 }
@@ -721,25 +734,30 @@ class _TopicPicker extends StatelessWidget {
           );
         }
 
-        return DropdownButtonFormField<String>(
-          key: const Key('play-topic-dropdown'),
-          initialValue: topics.any((topic) => topic.id == selectedTopicId)
-              ? selectedTopicId
-              : null,
-          isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Topic'),
-          items: [
-            for (final topic in topics)
-              DropdownMenuItem(
-                value: topic.id,
-                child: Text(
-                  topic.title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+        final validTopicId =
+            topics.any((topic) => topic.id == selectedTopicId)
+            ? selectedTopicId
+            : null;
+        return KeyedSubtree(
+          key: ValueKey('topic-${selectedChapter.id}-${validTopicId ?? "none"}'),
+          child: DropdownButtonFormField<String>(
+            key: const Key('play-topic-dropdown'),
+            initialValue: validTopicId,
+            isExpanded: true,
+            decoration: const InputDecoration(labelText: 'Topic'),
+            items: [
+              for (final topic in topics)
+                DropdownMenuItem(
+                  value: topic.id,
+                  child: Text(
+                    topic.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
-              ),
-          ],
-          onChanged: onChanged,
+            ],
+            onChanged: onChanged,
+          ),
         );
       },
     );
