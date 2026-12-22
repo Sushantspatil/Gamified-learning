@@ -208,6 +208,10 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
           board: _selectedBoard!,
           selectedSubjectIds: selectedSubjects,
         );
+    if (!mounted) return;
+    if (ref.read(profileControllerProvider).hasError) {
+      return;
+    }
     await ref
         .read(selectedLearningPathControllerProvider.notifier)
         .select(selectedSubjects.first);

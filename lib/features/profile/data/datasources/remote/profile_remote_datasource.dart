@@ -90,7 +90,9 @@ class ProfileRemoteDatasource implements ProfileDatasource {
       ApiEndpoints.profileSetup,
       body: requestDto.toJson(),
     );
-    return _parseProfile(userId, data);
+    final profile = _parseProfile(userId, data);
+    await _cacheProfile(userId, profile);
+    return profile;
   }
 
   @override
@@ -113,7 +115,10 @@ class ProfileRemoteDatasource implements ProfileDatasource {
       // The server only has a class and board once setup was finished, so
       // that is proof enough even when this phone lost its own saved flag.
       final hasDetails =
-          (dto.classLevel ?? '').isNotEmpty && (dto.board ?? '').isNotEmpty;
+          dto.isOnboarded ||
+          ((dto.classLevel ?? '').isNotEmpty &&
+              (dto.board ?? '').isNotEmpty) ||
+          dto.subjects.isNotEmpty;
       if (hasDetails) merged['profileSetupCompleted'] = true;
       return UserProfileModel.fromJson(merged);
     }
