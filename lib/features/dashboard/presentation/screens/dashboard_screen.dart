@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../core/constants/feature_flags.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_elevation.dart';
@@ -108,6 +109,10 @@ class DashboardScreen extends ConsumerWidget {
               _ScreenPadding(
                 child: _QuickPracticeSection(selectedPathId: selectedPathId),
               ),
+              if (FeatureFlags.enableMultiplayer) ...[
+                const SizedBox(height: AppSpacing.lg),
+                const _ScreenPadding(child: _MultiplayerEntryCard()),
+              ],
               const SizedBox(height: AppSpacing.lg),
               const _ScreenPadding(child: _RewardsSection()),
               const SizedBox(height: AppSpacing.lg),
@@ -1605,4 +1610,62 @@ Color _subjectAccentColor(BuildContext context, int index) {
     colors.subjectEconomics,
   ];
   return accents[index % accents.length];
+}
+
+class _MultiplayerEntryCard extends StatelessWidget {
+  const _MultiplayerEntryCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final textStyles = context.appTextStyles;
+
+    return AppPressable(
+      onTap: () => context.push(RouteNames.multiplayer),
+      child: AppCard(
+        variant: AppCardVariant.tinted,
+        tintColor: colors.primary,
+        padding: AppSpacing.paddingMd,
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: colors.primary.withValues(alpha: 0.16),
+                borderRadius: AppDimensions.radiusMd,
+              ),
+              child: Icon(
+                Icons.groups_rounded,
+                color: colors.primary,
+                size: 24,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Multiplayer Rooms',
+                    style: textStyles.title.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Create or join a live squad quiz room',
+                    style: textStyles.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: colors.primary),
+          ],
+        ),
+      ),
+    );
+  }
 }

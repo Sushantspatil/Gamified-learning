@@ -113,5 +113,6 @@ class RouteNames {
   static const String shop = '/shop';
   static const String chest = '/chest';
   static const String spinWheel = '/spin-wheel';
+  static const String multiplayer = '/multiplayer';
   static const String settings = '/settings';
 }

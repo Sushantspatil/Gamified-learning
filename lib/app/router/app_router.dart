@@ -14,6 +14,7 @@ import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import '../../features/learning_paths/presentation/providers/learning_path_providers.dart';
 import '../../features/learning_paths/presentation/screens/subject_detail_screen.dart';
+import '../../features/multiplayer/presentation/screens/multiplayer_screen.dart';
 import '../../features/onboarding/presentation/screens/how_to_play_tutorial_screen.dart';
 import '../../features/onboarding/presentation/screens/profile_setup_screen.dart';
 import '../../features/practice/presentation/screens/practice_screen.dart';
@@ -224,6 +225,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.cosmetics,
         builder: (context, state) => const CosmeticsScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.multiplayer,
+        builder: (context, state) => const MultiplayerScreen(),
       ),
     ],
   );
