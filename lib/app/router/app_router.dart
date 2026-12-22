@@ -228,7 +228,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: RouteNames.multiplayer,
-        builder: (context, state) => const MultiplayerScreen(),
+        builder: (context, state) => MultiplayerScreen(
+          adminBattleId: state.uri.queryParameters['battleId'],
+        ),
       ),
     ],
   );

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../core/constants/feature_flags.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -19,6 +20,7 @@ import '../../../chapters/domain/entities/topic.dart';
 import '../../../chapters/presentation/providers/chapter_providers.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
+import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../questions/domain/entities/question.dart';
 import '../../../quiz/data/datasources/remote/quiz_remote_datasource.dart';
 import '../../../quiz/presentation/providers/quiz_providers.dart';
@@ -45,7 +47,10 @@ class PlaySetupScreen extends ConsumerStatefulWidget {
   ConsumerState<PlaySetupScreen> createState() => _PlaySetupScreenState();
 }
 
+enum _PlayExperience { practice, multiplayer }
+
 class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
+  _PlayExperience _experience = _PlayExperience.practice;
   late String? _selectedSubjectId;
   String? _selectedChapterId;
   String? _selectedTopicId;
@@ -313,40 +318,44 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
         title: const Text('Play'),
         actions: const [ThemeModeMenu()],
       ),
-      bottomNavigationBar: SafeArea(
-        minimum: AppSpacing.paddingMd,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (_startHint != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: Text(
-                  _startHint!,
-                  textAlign: TextAlign.center,
-                  style: context.appTextStyles.labelSmall.copyWith(
-                    color: context.themeColors.textSecondary,
-                  ),
-                ),
-              ),
-            AppButton(
-              key: const Key('play-start-button'),
-              label: _startLabel,
-              leadingIcon: _isStartingGame
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+      bottomNavigationBar: _experience == _PlayExperience.practice
+          ? SafeArea(
+              minimum: AppSpacing.paddingMd,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_startHint != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Text(
+                        _startHint!,
+                        textAlign: TextAlign.center,
+                        style: context.appTextStyles.labelSmall.copyWith(
+                          color: context.themeColors.textSecondary,
+                        ),
                       ),
-                    )
-                  : const Icon(Icons.play_arrow_rounded),
-              onPressed: canStart ? _onStartGame : null,
-            ),
-          ],
-        ),
-      ),
+                    ),
+                  AppButton(
+                    key: const Key('play-start-button'),
+                    label: _startLabel,
+                    leadingIcon: _isStartingGame
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Icon(Icons.play_arrow_rounded),
+                    onPressed: canStart ? _onStartGame : null,
+                  ),
+                ],
+              ),
+            )
+          : null,
       body: SafeArea(
         child: pathsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -355,7 +364,20 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
             onRetry: () => ref.invalidate(learningPathsProvider),
           ),
           data: (paths) {
-            final visiblePaths = paths;
+            final classLevel = ref
+                .watch(profileControllerProvider)
+                .valueOrNull
+                ?.classLevel;
+            final userGrade = _parseGrade(classLevel);
+            final gradeMatches = userGrade == null
+                ? paths
+                : paths
+                      .where(
+                        (path) => path.grade == null || path.grade == userGrade,
+                      )
+                      .toList();
+            final visiblePaths =
+                gradeMatches.isNotEmpty ? gradeMatches : paths;
             if (visiblePaths.isEmpty) {
               return const _MessageState(
                 message: 'No playable subjects are available yet.',
@@ -384,6 +406,9 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
 
             if (chaptersAsync == null) {
               return _SetupContent(
+                experience: _experience,
+                onExperienceChanged: (exp) =>
+                    setState(() => _experience = exp),
                 paths: visiblePaths,
                 selectedSubjectId: _selectedSubjectId,
                 selectedChapterId: _selectedChapterId,
@@ -420,6 +445,9 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
                 _autoPickTopic(topicsAsync);
 
                 return _SetupContent(
+                  experience: _experience,
+                  onExperienceChanged: (exp) =>
+                      setState(() => _experience = exp),
                   paths: visiblePaths,
                   selectedSubjectId: _selectedSubjectId,
                   selectedChapterId: _selectedChapterId,
@@ -444,6 +472,12 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     );
   }
 
+  int? _parseGrade(String? classLevel) {
+    if (classLevel == null || classLevel.trim().isEmpty) return null;
+    final match = RegExp(r'\d+').firstMatch(classLevel);
+    return match == null ? null : int.tryParse(match.group(0)!);
+  }
+
   bool get _canStart {
     final availability = ref.read(
       gameModeAvailabilityProvider(_selectedTopicId),
@@ -464,6 +498,8 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
 }
 
 class _SetupContent extends StatelessWidget {
+  final _PlayExperience experience;
+  final ValueChanged<_PlayExperience> onExperienceChanged;
   final List<LearningPath> paths;
   final String? selectedSubjectId;
   final String? selectedChapterId;
@@ -479,6 +515,8 @@ class _SetupContent extends StatelessWidget {
   final ValueChanged<QuestionType> onModeChanged;
 
   const _SetupContent({
+    required this.experience,
+    required this.onExperienceChanged,
     required this.paths,
     required this.selectedSubjectId,
     required this.selectedChapterId,
@@ -500,6 +538,9 @@ class _SetupContent extends StatelessWidget {
         chapters.any((chapter) => chapter.id == selectedChapterId)
         ? selectedChapterId
         : null;
+    final showMultiplayer =
+        FeatureFlags.enableMultiplayer &&
+        experience == _PlayExperience.multiplayer;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(
@@ -511,38 +552,283 @@ class _SetupContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _GameModePicker(
-            selectedTopicId: selectedTopicId,
-            selectedMode: selectedMode,
-            onChanged: onModeChanged,
+          if (FeatureFlags.enableMultiplayer) ...[
+            _PlayExperienceSelector(
+              selected: experience,
+              onChanged: onExperienceChanged,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+          ],
+          if (showMultiplayer)
+            _MultiplayerLaunchSection(
+              onEnterArena: () => context.push(RouteNames.multiplayer),
+            )
+          else ...[
+            _GameModePicker(
+              selectedTopicId: selectedTopicId,
+              selectedMode: selectedMode,
+              onChanged: onModeChanged,
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            _SetupSection(
+              title: 'What do you want to practice?',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SubjectDropdown(
+                    paths: paths,
+                    selectedSubjectId: selectedSubjectId,
+                    onChanged: onSubjectChanged,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _ChapterDropdown(
+                    chapters: chapters,
+                    selectedSubjectId: selectedSubjectId,
+                    selectedChapterId: visibleChapterId,
+                    onChanged: onChapterChanged,
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  _TopicPicker(
+                    topicsAsync: topicsAsync,
+                    selectedChapter: selectedChapter,
+                    selectedTopicId: selectedTopicId,
+                    onChanged: onTopicChanged,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _PlayExperienceSelector extends StatelessWidget {
+  final _PlayExperience selected;
+  final ValueChanged<_PlayExperience> onChanged;
+
+  const _PlayExperienceSelector({
+    required this.selected,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final textStyles = context.appTextStyles;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text('Select Mode', style: textStyles.titleLarge),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          children: [
+            Expanded(
+              child: _ExperienceOptionCard(
+                key: const Key('play-mode-practice-card'),
+                title: 'Practice Mode',
+                subtitle: 'Learn at your pace',
+                icon: Icons.school_rounded,
+                accentColor: colors.primary,
+                selected: selected == _PlayExperience.practice,
+                onTap: () => onChanged(_PlayExperience.practice),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _ExperienceOptionCard(
+                key: const Key('play-mode-multiplayer-card'),
+                title: 'Multiplayer',
+                subtitle: 'Compete live',
+                icon: Icons.emoji_events_rounded,
+                accentColor: AppColors.coinGold,
+                badge: 'LIVE',
+                selected: selected == _PlayExperience.multiplayer,
+                onTap: () => onChanged(_PlayExperience.multiplayer),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ExperienceOptionCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final Color accentColor;
+  final String? badge;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _ExperienceOptionCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.accentColor,
+    required this.selected,
+    required this.onTap,
+    this.badge,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final textStyles = context.appTextStyles;
+
+    return AppPressable(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: AppSpacing.paddingMd,
+        decoration: BoxDecoration(
+          color: selected
+              ? accentColor.withValues(alpha: 0.14)
+              : colors.surface,
+          borderRadius: AppDimensions.radiusCard,
+          border: Border.all(
+            color: selected ? accentColor : colors.border,
+            width: selected ? 2 : 1,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          _SetupSection(
-            title: 'What do you want to practice?',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                _SubjectDropdown(
-                  paths: paths,
-                  selectedSubjectId: selectedSubjectId,
-                  onChanged: onSubjectChanged,
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: accentColor.withValues(alpha: 0.16),
+                    borderRadius: AppDimensions.radiusSm,
+                  ),
+                  child: Icon(icon, color: accentColor, size: 22),
                 ),
-                const SizedBox(height: AppSpacing.md),
-                _ChapterDropdown(
-                  chapters: chapters,
-                  selectedSubjectId: selectedSubjectId,
-                  selectedChapterId: visibleChapterId,
-                  onChanged: onChapterChanged,
-                ),
-                const SizedBox(height: AppSpacing.md),
-                _TopicPicker(
-                  topicsAsync: topicsAsync,
-                  selectedChapter: selectedChapter,
-                  selectedTopicId: selectedTopicId,
-                  onChanged: onTopicChanged,
-                ),
+                const Spacer(),
+                if (badge != null)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.coinGold,
+                      borderRadius: AppDimensions.radiusSm,
+                    ),
+                    child: Text(
+                      badge!,
+                      style: textStyles.labelSmall.copyWith(
+                        color: Colors.black,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  )
+                else if (selected)
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: accentColor,
+                    size: 20,
+                  ),
               ],
             ),
+            const SizedBox(height: AppSpacing.sm),
+            Text(
+              title,
+              style: textStyles.titleMedium.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              style: textStyles.caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MultiplayerLaunchSection extends StatelessWidget {
+  final VoidCallback onEnterArena;
+
+  const _MultiplayerLaunchSection({required this.onEnterArena});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final textStyles = context.appTextStyles;
+
+    return Container(
+      padding: AppSpacing.paddingLg,
+      decoration: BoxDecoration(
+        borderRadius: AppDimensions.radiusCard,
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colors.primary, colors.secondary],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: colors.primary.withValues(alpha: 0.3),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Center(
+            child: Container(
+              width: 68,
+              height: 68,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: colors.textInverse.withValues(alpha: 0.16),
+                border: Border.all(color: AppColors.coinGold, width: 2),
+              ),
+              child: const Icon(
+                Icons.emoji_events_rounded,
+                color: AppColors.coinGold,
+                size: 36,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(
+            'Battle Arena',
+            style: textStyles.headingLarge.copyWith(
+              color: colors.textInverse,
+              fontWeight: FontWeight.w900,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Create a live room or join with a code to compete with friends & classmates!',
+            style: textStyles.bodySmall.copyWith(
+              color: colors.textInverse.withValues(alpha: 0.92),
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          AppButton(
+            key: const Key('play-enter-multiplayer-btn'),
+            label: 'Enter Battle Arena',
+            leadingIcon: const Icon(Icons.bolt_rounded),
+            onPressed: onEnterArena,
           ),
         ],
       ),

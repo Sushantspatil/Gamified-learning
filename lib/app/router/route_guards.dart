@@ -47,11 +47,20 @@ class RouteGuards {
     }
 
     final profileState = ref.read(profileControllerProvider);
+    final profile = profileState.valueOrNull;
+
     if (profileState.isLoading && !profileState.hasValue) {
       return isSplash ? null : RouteNames.splash;
     }
 
-    final profile = profileState.valueOrNull;
+    // While a returning user's profile is still loading on Splash or Login
+    // (after ProfileController previously resolved to `null` while logged out),
+    // hold on the current screen instead of flashing Profile Setup for a frame.
+    if ((isSplash || location == RouteNames.login) &&
+        profileState.isLoading &&
+        profile == null) {
+      return null;
+    }
 
     // The profile could not be loaded and nothing is saved for it yet. That is
     // a network problem, not a new player: do not send an existing player

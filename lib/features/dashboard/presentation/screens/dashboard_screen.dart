@@ -27,6 +27,7 @@ import '../../../daily_rewards/presentation/providers/daily_reward_providers.dar
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../questions/domain/entities/question.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
+import '../../../multiplayer/presentation/providers/multiplayer_providers.dart';
 import '../../../profile/presentation/avatar_catalog.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../streaks/domain/entities/streak.dart';
@@ -95,6 +96,9 @@ class DashboardScreen extends ConsumerWidget {
                   onPlay: () => context.go(RouteNames.practice),
                 ),
               ),
+              if (FeatureFlags.enableMultiplayer) ...[
+                const _AdminBattleSection(),
+              ],
               // The one thing to do next (collect a reward, or the goal closest
               // to done). Left out, with its gap, until the server sends goals.
               const _ScreenPadding(child: NextStepCard()),
@@ -109,10 +113,6 @@ class DashboardScreen extends ConsumerWidget {
               _ScreenPadding(
                 child: _QuickPracticeSection(selectedPathId: selectedPathId),
               ),
-              if (FeatureFlags.enableMultiplayer) ...[
-                const SizedBox(height: AppSpacing.lg),
-                const _ScreenPadding(child: _MultiplayerEntryCard()),
-              ],
               const SizedBox(height: AppSpacing.lg),
               const _ScreenPadding(child: _RewardsSection()),
               const SizedBox(height: AppSpacing.lg),
@@ -1612,58 +1612,156 @@ Color _subjectAccentColor(BuildContext context, int index) {
   return accents[index % accents.length];
 }
 
-class _MultiplayerEntryCard extends StatelessWidget {
-  const _MultiplayerEntryCard();
+class _AdminBattleSection extends ConsumerWidget {
+  const _AdminBattleSection();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final battle = ref.watch(adminLiveBattleProvider);
+    if (battle == null) return const SizedBox.shrink();
+
     final colors = context.themeColors;
     final textStyles = context.appTextStyles;
 
-    return AppPressable(
-      onTap: () => context.push(RouteNames.multiplayer),
-      child: AppCard(
-        variant: AppCardVariant.tinted,
-        tintColor: colors.primary,
-        padding: AppSpacing.paddingMd,
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: colors.primary.withValues(alpha: 0.16),
-                borderRadius: AppDimensions.radiusMd,
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: _ScreenPadding(
+        child: AppPressable(
+          key: const Key('dashboard-admin-battle-card'),
+          onTap: () => context.push(
+            '${RouteNames.multiplayer}?battleId=${Uri.encodeComponent(battle.id)}',
+          ),
+          child: Container(
+            padding: AppSpacing.paddingMd,
+            decoration: BoxDecoration(
+              borderRadius: AppDimensions.radiusCard,
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [colors.primary, colors.secondary],
               ),
-              child: Icon(
-                Icons.groups_rounded,
-                color: colors.primary,
-                size: 24,
-              ),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.primary.withValues(alpha: 0.28),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Multiplayer Rooms',
-                    style: textStyles.title.copyWith(
-                      fontWeight: FontWeight.w800,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.error,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                          Text(
+                            battle.isLiveNow
+                                ? 'LIVE BATTLE'
+                                : battle.startsInLabel.toUpperCase(),
+                            style: textStyles.labelSmall.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Create or join a live squad quiz room',
-                    style: textStyles.bodySmall.copyWith(
-                      color: colors.textSecondary,
+                    const Spacer(),
+                    Text(
+                      '${battle.joinedPlayers}/${battle.maxPlayers} Joined',
+                      style: textStyles.caption.copyWith(
+                        color: colors.textInverse.withValues(alpha: 0.9),
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
-                  ),
-                ],
-              ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.textInverse.withValues(alpha: 0.16),
+                        border: Border.all(
+                          color: AppColors.coinGold,
+                          width: 1.6,
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.emoji_events_rounded,
+                        color: AppColors.coinGold,
+                        size: 26,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            battle.title,
+                            style: textStyles.titleMedium.copyWith(
+                              color: colors.textInverse,
+                              fontWeight: FontWeight.w900,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            '${battle.subjectLabel} • ${battle.questionCount} Qs • ${battle.mode.label}',
+                            style: textStyles.caption.copyWith(
+                              color: colors.textInverse.withValues(alpha: 0.88),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.sm,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.coinGold,
+                        borderRadius: AppDimensions.radiusSm,
+                      ),
+                      child: Text(
+                        'Join',
+                        style: textStyles.labelLarge.copyWith(
+                          color: Colors.black,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
-            Icon(Icons.chevron_right_rounded, color: colors.primary),
-          ],
+          ),
         ),
       ),
     );

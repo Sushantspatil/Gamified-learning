@@ -14,12 +14,14 @@ import '../../domain/entities/multiplayer_models.dart';
 class MultiplayerRoomController extends AutoDisposeNotifier<MultiplayerRoomState> {
   Timer? _timer;
   Timer? _advanceTimer;
+  Timer? _lobbyTimer;
 
   @override
   MultiplayerRoomState build() {
     ref.onDispose(() {
       _timer?.cancel();
       _advanceTimer?.cancel();
+      _lobbyTimer?.cancel();
     });
     return const MultiplayerRoomState();
   }
@@ -83,31 +85,93 @@ class MultiplayerRoomController extends AutoDisposeNotifier<MultiplayerRoomState
     }
 
     _cancelTimers();
-    final players = [
-      const RoomPlayer(
-        id: 'host-1',
-        displayName: 'Riya (Host)',
-        isHost: true,
-        isReady: true,
-      ),
-      RoomPlayer(
-        id: _currentPlayerId(),
-        displayName: _currentPlayerName(),
-        isHost: false,
-        isReady: false,
-        isCurrentUser: true,
-      ),
-    ];
+    final adminBattle = ref.read(adminLiveBattleProvider);
+    final isAdminBattle =
+        adminBattle != null && code == adminBattle.roomCode.toUpperCase();
+
+    final players = isAdminBattle
+        ? [
+            const RoomPlayer(
+              id: 'admin-host',
+              displayName: 'Teacher (Host)',
+              isHost: true,
+              isReady: true,
+            ),
+            RoomPlayer(
+              id: _currentPlayerId(),
+              displayName: _currentPlayerName(),
+              isHost: false,
+              isReady: false,
+              isCurrentUser: true,
+            ),
+            const RoomPlayer(
+              id: 'classmate-1',
+              displayName: 'Rohan Sharma',
+              isHost: false,
+              isReady: true,
+            ),
+            const RoomPlayer(
+              id: 'classmate-2',
+              displayName: 'Priya Singh',
+              isHost: false,
+              isReady: true,
+            ),
+            const RoomPlayer(
+              id: 'classmate-3',
+              displayName: 'Aman Verma',
+              isHost: false,
+              isReady: false,
+            ),
+          ]
+        : [
+            const RoomPlayer(
+              id: 'host-1',
+              displayName: 'Riya (Host)',
+              isHost: true,
+              isReady: true,
+            ),
+            RoomPlayer(
+              id: _currentPlayerId(),
+              displayName: _currentPlayerName(),
+              isHost: false,
+              isReady: false,
+              isCurrentUser: true,
+            ),
+          ];
 
     state = MultiplayerRoomState(
       phase: MultiplayerPhase.lobby,
       roomCode: code,
-      subjectLabel: state.subjectLabel,
-      mode: state.mode,
+      subjectLabel: isAdminBattle
+          ? adminBattle.subjectLabel
+          : state.subjectLabel,
+      mode: isAdminBattle ? adminBattle.mode : state.mode,
       players: players,
-      questions: _sampleQuestions(state.mode),
+      maxPlayers: isAdminBattle ? adminBattle.maxPlayers : 50,
+      totalJoinedCount: isAdminBattle ? adminBattle.joinedPlayers + 1 : null,
+      lobbyCountdownSeconds: 30,
+      questions: _sampleQuestions(isAdminBattle ? adminBattle.mode : state.mode),
       isPreviewMode: true,
     );
+    _startLobbyCountdown();
+  }
+
+  void _startLobbyCountdown() {
+    _lobbyTimer?.cancel();
+    _lobbyTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (state.phase != MultiplayerPhase.lobby) {
+        timer.cancel();
+        return;
+      }
+      if (state.lobbyCountdownSeconds <= 1) {
+        timer.cancel();
+        state = state.copyWith(lobbyCountdownSeconds: 0);
+        return;
+      }
+      state = state.copyWith(
+        lobbyCountdownSeconds: state.lobbyCountdownSeconds - 1,
+      );
+    });
   }
 
   void toggleReady() {
@@ -272,6 +336,7 @@ class MultiplayerRoomController extends AutoDisposeNotifier<MultiplayerRoomState
   void _cancelTimers() {
     _timer?.cancel();
     _advanceTimer?.cancel();
+    _lobbyTimer?.cancel();
   }
 
   static String _generateRoomCode() {
@@ -382,3 +447,21 @@ final multiplayerRoomControllerProvider =
     AutoDisposeNotifierProvider<MultiplayerRoomController, MultiplayerRoomState>(
       MultiplayerRoomController.new,
     );
+
+/// Live/upcoming Admin-hosted Battle Room shown on the Homepage when
+/// `ENABLE_MULTIPLAYER` is enabled. Replace with backend `/battles/live`
+/// fetch once the multiplayer API is published.
+final adminLiveBattleProvider = Provider<AdminBattleAnnouncement?>((ref) {
+  return const AdminBattleAnnouncement(
+    id: 'admin-battle-1',
+    title: 'Mega Class Battle',
+    subjectLabel: 'Accountancy',
+    mode: MultiplayerGameMode.mcq,
+    roomCode: 'ADM582',
+    questionCount: 10,
+    joinedPlayers: 24,
+    maxPlayers: 50,
+    startsInLabel: 'Live Now',
+    isLiveNow: true,
+  );
+});

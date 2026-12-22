@@ -90,9 +90,12 @@ class MultiplayerRoomState {
   final String subjectLabel;
   final MultiplayerGameMode mode;
   final List<RoomPlayer> players;
+  final int maxPlayers;
+  final int? totalJoinedCount;
   final List<MultiplayerQuestion> questions;
   final int currentQuestionIndex;
   final int remainingSeconds;
+  final int lobbyCountdownSeconds;
   final String? selectedOptionId;
   final bool isPreviewMode;
   final String? errorMessage;
@@ -103,13 +106,18 @@ class MultiplayerRoomState {
     this.subjectLabel = 'Accountancy',
     this.mode = MultiplayerGameMode.mcq,
     this.players = const [],
+    this.maxPlayers = 50,
+    this.totalJoinedCount,
     this.questions = const [],
     this.currentQuestionIndex = 0,
     this.remainingSeconds = 15,
+    this.lobbyCountdownSeconds = 30,
     this.selectedOptionId,
     this.isPreviewMode = true,
     this.errorMessage,
   });
+
+  int get displayJoinedCount => totalJoinedCount ?? players.length;
 
   MultiplayerQuestion? get currentQuestion =>
       currentQuestionIndex >= 0 && currentQuestionIndex < questions.length
@@ -142,9 +150,12 @@ class MultiplayerRoomState {
     String? subjectLabel,
     MultiplayerGameMode? mode,
     List<RoomPlayer>? players,
+    int? maxPlayers,
+    int? Function()? totalJoinedCount,
     List<MultiplayerQuestion>? questions,
     int? currentQuestionIndex,
     int? remainingSeconds,
+    int? lobbyCountdownSeconds,
     String? Function()? selectedOptionId,
     bool? isPreviewMode,
     String? Function()? errorMessage,
@@ -155,9 +166,15 @@ class MultiplayerRoomState {
       subjectLabel: subjectLabel ?? this.subjectLabel,
       mode: mode ?? this.mode,
       players: players ?? this.players,
+      maxPlayers: maxPlayers ?? this.maxPlayers,
+      totalJoinedCount: totalJoinedCount != null
+          ? totalJoinedCount()
+          : this.totalJoinedCount,
       questions: questions ?? this.questions,
       currentQuestionIndex: currentQuestionIndex ?? this.currentQuestionIndex,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
+      lobbyCountdownSeconds:
+          lobbyCountdownSeconds ?? this.lobbyCountdownSeconds,
       selectedOptionId: selectedOptionId != null
           ? selectedOptionId()
           : this.selectedOptionId,
@@ -165,4 +182,31 @@ class MultiplayerRoomState {
       errorMessage: errorMessage != null ? errorMessage() : this.errorMessage,
     );
   }
+}
+
+@immutable
+class AdminBattleAnnouncement {
+  final String id;
+  final String title;
+  final String subjectLabel;
+  final MultiplayerGameMode mode;
+  final String roomCode;
+  final int questionCount;
+  final int joinedPlayers;
+  final int maxPlayers;
+  final String startsInLabel;
+  final bool isLiveNow;
+
+  const AdminBattleAnnouncement({
+    required this.id,
+    required this.title,
+    required this.subjectLabel,
+    required this.mode,
+    required this.roomCode,
+    required this.questionCount,
+    required this.joinedPlayers,
+    required this.maxPlayers,
+    required this.startsInLabel,
+    this.isLiveNow = true,
+  });
 }
