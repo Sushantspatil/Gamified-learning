@@ -318,8 +318,9 @@ class _SuddenDeathScreenState extends ConsumerState<SuddenDeathScreen>
                   rewardCoins: suddenState.result!.coinsAwarded,
                   leveledUp: suddenState.result!.didLevelUp,
                   onDone: () => Navigator.of(context).pop(),
-                  onPlayAgain: () =>
-                      ref.invalidate(suddenDeathControllerProvider(request)),
+                  onPlayAgain: () => ref
+                      .read(suddenDeathControllerProvider(request).notifier)
+                      .retry(),
                 );
               }
 
