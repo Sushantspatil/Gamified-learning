@@ -4,7 +4,6 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
-import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../character3d/presentation/character_3d_view.dart';
 import '../../../character3d/presentation/character_glow.dart';
@@ -93,72 +92,125 @@ class _MascotCardState extends State<MascotCard> {
       canSpin: widget.canSpin,
     );
 
-    return AppCard(
+    return Container(
       key: const Key('mascot_card'),
-      variant: AppCardVariant.tinted,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppSpacing.md,
-        vertical: AppSpacing.sm,
+      decoration: BoxDecoration(
+        borderRadius: AppDimensions.radiusCard,
+        boxShadow: [
+          BoxShadow(
+            color: colors.primary.withValues(alpha: 0.22),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          GestureDetector(
-            key: const Key('mascot_tap'),
-            behavior: HitTestBehavior.opaque,
-            onTap: _react,
-            child: CharacterGlow(
-              strength: 1.35,
-              child: Character3dView(
-                width: _characterWidth,
-                height: _characterHeight,
-                state: Character3dState.idle,
-                controller: _character,
-                cosmetics: widget.cosmetics,
-                ambient: true,
-                initialAction: Character3dAction.wave,
-                placeholder: const Character3dPoster(height: _characterHeight),
-                fallback: Icon(
-                  Icons.sports_esports_rounded,
-                  size: 56,
-                  color: colors.primary,
+      foregroundDecoration: BoxDecoration(
+        borderRadius: AppDimensions.radiusCard,
+        border: Border.all(
+          color: colors.primary.withValues(alpha: 0.35),
+          width: 1.2,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: AppDimensions.radiusCard,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/mascot_stage_bg.jpg',
+                fit: BoxFit.cover,
+              ),
+            ),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0.0, 0.42, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.white.withValues(alpha: 0.35),
+                      Colors.white.withValues(alpha: 0.72),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  firstName.isEmpty
-                      ? 'Ready to learn?'
-                      : "Let's go, $firstName!",
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: styles.headingSmall,
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 250),
-                  child: Text(
-                    message,
-                    key: ValueKey(message),
-                    style: styles.bodySmall.copyWith(
-                      color: colors.textSecondary,
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.sm,
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    key: const Key('mascot_tap'),
+                    behavior: HitTestBehavior.opaque,
+                    onTap: _react,
+                    child: CharacterGlow(
+                      strength: 1.35,
+                      child: Character3dView(
+                        width: _characterWidth,
+                        height: _characterHeight,
+                        state: Character3dState.idle,
+                        controller: _character,
+                        cosmetics: widget.cosmetics,
+                        ambient: true,
+                        initialAction: Character3dAction.wave,
+                        placeholder: const Character3dPoster(
+                          height: _characterHeight,
+                        ),
+                        fallback: Icon(
+                          Icons.sports_esports_rounded,
+                          size: 56,
+                          color: colors.primary,
+                        ),
+                      ),
                     ),
                   ),
-                ),
-                if (widget.onPlay != null) ...[
-                  const SizedBox(height: AppSpacing.ms),
-                  _PlayButton(onTap: widget.onPlay!),
+                  const SizedBox(width: AppSpacing.sm),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          firstName.isEmpty
+                              ? 'Ready to learn?'
+                              : "Let's go, $firstName!",
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: styles.headingSmall.copyWith(
+                            color: const Color(0xFF0F172A),
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 250),
+                          child: Text(
+                            message,
+                            key: ValueKey(message),
+                            style: styles.bodySmall.copyWith(
+                              color: const Color(0xFF334155),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                        if (widget.onPlay != null) ...[
+                          const SizedBox(height: AppSpacing.ms),
+                          _PlayButton(onTap: widget.onPlay!),
+                        ],
+                      ],
+                    ),
+                  ),
                 ],
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -192,16 +244,17 @@ class _PlayButton extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                const Icon(
                   Icons.play_arrow_rounded,
-                  color: colors.primaryForeground,
+                  color: Colors.white,
                   size: 20,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   'Play',
                   style: context.appTextStyles.labelLarge.copyWith(
-                    color: colors.primaryForeground,
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
