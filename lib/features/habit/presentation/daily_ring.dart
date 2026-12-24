@@ -99,7 +99,7 @@ class _RingPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     if (segments.isEmpty) return;
-    final stroke = size.width * 0.13;
+    final stroke = size.width * 0.11;
     final rect = Rect.fromLTWH(
       stroke / 2,
       stroke / 2,
@@ -108,9 +108,12 @@ class _RingPainter extends CustomPainter {
     );
 
     final count = segments.length;
-    // A small gap between slices (none when there is only one).
-    final gap = count == 1 ? 0.0 : 0.16;
-    final slice = (2 * math.pi - gap * count) / count;
+    final radius = (size.width - stroke) / 2;
+    // Account for StrokeCap.round (which extends each end by stroke / 2)
+    // so adjacent slices never collide or overlap.
+    final capAngle = radius > 0 ? stroke / radius : 0.0;
+    final gap = count == 1 ? 0.0 : capAngle + 0.12;
+    final slice = math.max(0.05, (2 * math.pi - gap * count) / count);
 
     Paint paint(Color c) => Paint()
       ..color = c
@@ -119,9 +122,14 @@ class _RingPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round;
 
     var start = -math.pi / 2 + gap / 2;
-    for (final segment in segments) {
+    for (var i = 0; i < count; i++) {
       canvas.drawArc(rect, start, slice, false, paint(track));
-      final sweep = slice * segment.fraction * progress;
+      start += slice + gap;
+    }
+
+    start = -math.pi / 2 + gap / 2;
+    for (final segment in segments) {
+      final sweep = slice * segment.fraction.clamp(0.0, 1.0) * progress;
       if (sweep > 0.001) {
         canvas.drawArc(
           rect,

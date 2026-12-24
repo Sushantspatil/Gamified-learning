@@ -152,10 +152,34 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
           children: [
             Center(
               child: segments.isNotEmpty
-                  ? DailyRing(
-                      key: const Key('daily_ring'),
-                      segments: segments,
-                      size: 132,
+                  ? Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        DailyRing(
+                          key: const Key('daily_ring'),
+                          segments: segments,
+                          size: 132,
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: AppSpacing.md,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: colors.border),
+                          ),
+                          child: Text(
+                            'Daily Goals: ${ringDone(segments)} of ${segments.length} completed',
+                            style: styles.labelSmall.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
                     )
                   : Container(
                       width: 96,
@@ -310,8 +334,12 @@ _StepView _viewOf(NextStep step, AppThemeColors colors) {
   switch (step) {
     case CollectGoal(:final mission, :final readyCount):
       return _StepView(
-        title: readyCount > 1 ? '$readyCount rewards ready!' : 'Goal complete!',
-        detail: readyCount > 1 ? 'Including: ${mission.title}' : mission.title,
+        title: readyCount > 1
+            ? '$readyCount Daily Rewards Ready!'
+            : 'Daily Goal Complete!',
+        detail: readyCount > 1
+            ? 'Completed: ${mission.title} (${mission.rewardLabel})'
+            : '${mission.title} · ${mission.rewardLabel}',
         icon: Icons.emoji_events_rounded,
         accent: colors.warning,
       );
@@ -443,13 +471,26 @@ class _ActionButton extends StatelessWidget {
           borderRadius: AppDimensions.radiusCircular,
         ),
         child: busy
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
+            ? Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  Text(
+                    'Collecting...',
+                    style: context.appTextStyles.labelLarge.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               )
             : Text(
                 label,

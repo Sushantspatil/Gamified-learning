@@ -50,6 +50,8 @@ dependencies:
   in_app_purchase_android: 0.5.5
   rive: 0.14.11
   google_sign_in: ^7.2.0
+  mobile_scanner: ^7.5.1
+  qr_flutter: ^4.1.0
 
 dev_dependencies:
   flutter_test:
@@ -78,6 +80,7 @@ flutter:
     - assets/images/
     - assets/images/splash/
     - assets/images/auth/
+    - assets/images/play/
     - assets/character/character.png
     - assets/character3d/
     - assets/chests/galaxy/

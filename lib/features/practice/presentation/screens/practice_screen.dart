@@ -47,10 +47,11 @@ class PlaySetupScreen extends ConsumerStatefulWidget {
   ConsumerState<PlaySetupScreen> createState() => _PlaySetupScreenState();
 }
 
-enum _PlayExperience { practice, multiplayer }
+enum _PlayExperience { practice }
 
 class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
-  _PlayExperience _experience = _PlayExperience.practice;
+  final _scrollController = ScrollController();
+  _PlayExperience? _experience;
   late String? _selectedSubjectId;
   String? _selectedChapterId;
   String? _selectedTopicId;
@@ -68,6 +69,20 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     _selectedChapterId = widget.initialChapterId;
     _selectedTopicId = widget.initialTopicId;
     _selectedMode = widget.initialGameMode;
+    final hasInitialSelection =
+        widget.initialSubjectId != null ||
+        widget.initialChapterId != null ||
+        widget.initialTopicId != null ||
+        widget.initialGameMode != null;
+    _experience = !FeatureFlags.enableMultiplayer || hasInitialSelection
+        ? _PlayExperience.practice
+        : null;
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void _selectSubject(String? subjectId) {
@@ -315,7 +330,22 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
 
     return GameScaffold(
       appBar: AppBar(
-        title: const Text('Play'),
+        leading:
+            FeatureFlags.enableMultiplayer &&
+                _experience == _PlayExperience.practice
+            ? IconButton(
+                key: const Key('play-back-to-modes-btn'),
+                icon: const Icon(Icons.arrow_back_rounded),
+                tooltip: 'Back',
+                onPressed: () => setState(() => _experience = null),
+              )
+            : null,
+        title: Text(
+          FeatureFlags.enableMultiplayer &&
+                  _experience == _PlayExperience.practice
+              ? 'Practice Mode'
+              : 'Play',
+        ),
         actions: const [ThemeModeMenu()],
       ),
       bottomNavigationBar: _experience == _PlayExperience.practice
@@ -404,67 +434,48 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
               });
             }
 
-            if (chaptersAsync == null) {
-              return _SetupContent(
-                experience: _experience,
-                onExperienceChanged: (exp) =>
-                    setState(() => _experience = exp),
-                paths: visiblePaths,
-                selectedSubjectId: _selectedSubjectId,
-                selectedChapterId: _selectedChapterId,
-                selectedTopicId: _selectedTopicId,
-                selectedMode: _selectedMode,
-                chapters: const [],
-                topicsAsync: null,
-                selectedChapter: null,
-                onSubjectChanged: _selectSubject,
-                onChapterChanged: _selectChapter,
-                onTopicChanged: _selectTopic,
-                onModeChanged: (mode) => setState(() {
-                  _selectedMode = mode;
-                }),
-              );
-            }
-
-            return chaptersAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => _ErrorState(
+            if (chaptersAsync != null &&
+                chaptersAsync.hasError &&
+                chaptersAsync.valueOrNull == null) {
+              return _ErrorState(
                 message: 'Could not load chapters.',
                 onRetry: () =>
                     ref.invalidate(chaptersProvider(selectedSubjectId!)),
-              ),
-              data: (chapters) {
-                final selectedChapter = _findChapter(
-                  chapters,
-                  _selectedChapterId,
-                );
-                final topicsAsync = selectedChapter == null
-                    ? null
-                    : ref.watch(topicsProvider(selectedChapter.id));
-                _autoPickChapter(chapters);
-                _autoPickTopic(topicsAsync);
+              );
+            }
 
-                return _SetupContent(
-                  experience: _experience,
-                  onExperienceChanged: (exp) =>
-                      setState(() => _experience = exp),
-                  paths: visiblePaths,
-                  selectedSubjectId: _selectedSubjectId,
-                  selectedChapterId: _selectedChapterId,
-                  selectedTopicId: _selectedTopicId,
-                  selectedMode: _selectedMode,
-                  subject: subject,
-                  chapters: chapters,
-                  topicsAsync: topicsAsync,
-                  selectedChapter: selectedChapter,
-                  onSubjectChanged: _selectSubject,
-                  onChapterChanged: _selectChapter,
-                  onTopicChanged: _selectTopic,
-                  onModeChanged: (mode) => setState(() {
-                    _selectedMode = mode;
-                  }),
-                );
-              },
+            final chapters = chaptersAsync?.valueOrNull ?? const <Chapter>[];
+            final selectedChapter = chaptersAsync == null
+                ? null
+                : _findChapter(chapters, _selectedChapterId);
+            final topicsAsync = selectedChapter == null
+                ? null
+                : ref.watch(topicsProvider(selectedChapter.id));
+            if (chaptersAsync?.hasValue == true) {
+              _autoPickChapter(chapters);
+              _autoPickTopic(topicsAsync);
+            }
+
+            return _SetupContent(
+              scrollController: _scrollController,
+              experience: _experience,
+              onExperienceChanged: (exp) =>
+                  setState(() => _experience = exp),
+              paths: visiblePaths,
+              selectedSubjectId: _selectedSubjectId,
+              selectedChapterId: _selectedChapterId,
+              selectedTopicId: _selectedTopicId,
+              selectedMode: _selectedMode,
+              subject: subject,
+              chapters: chapters,
+              topicsAsync: topicsAsync,
+              selectedChapter: selectedChapter,
+              onSubjectChanged: _selectSubject,
+              onChapterChanged: _selectChapter,
+              onTopicChanged: _selectTopic,
+              onModeChanged: (mode) => setState(() {
+                _selectedMode = mode;
+              }),
             );
           },
         ),
@@ -498,8 +509,9 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
 }
 
 class _SetupContent extends StatelessWidget {
-  final _PlayExperience experience;
-  final ValueChanged<_PlayExperience> onExperienceChanged;
+  final ScrollController scrollController;
+  final _PlayExperience? experience;
+  final ValueChanged<_PlayExperience?> onExperienceChanged;
   final List<LearningPath> paths;
   final String? selectedSubjectId;
   final String? selectedChapterId;
@@ -515,6 +527,7 @@ class _SetupContent extends StatelessWidget {
   final ValueChanged<QuestionType> onModeChanged;
 
   const _SetupContent({
+    required this.scrollController,
     required this.experience,
     required this.onExperienceChanged,
     required this.paths,
@@ -538,11 +551,11 @@ class _SetupContent extends StatelessWidget {
         chapters.any((chapter) => chapter.id == selectedChapterId)
         ? selectedChapterId
         : null;
-    final showMultiplayer =
-        FeatureFlags.enableMultiplayer &&
-        experience == _PlayExperience.multiplayer;
+    final showChooser =
+        FeatureFlags.enableMultiplayer && experience == null;
 
     return SingleChildScrollView(
+      controller: scrollController,
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.screenPadding,
         AppSpacing.md,
@@ -552,16 +565,11 @@ class _SetupContent extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (FeatureFlags.enableMultiplayer) ...[
-            _PlayExperienceSelector(
-              selected: experience,
-              onChanged: onExperienceChanged,
-            ),
-            const SizedBox(height: AppSpacing.lg),
-          ],
-          if (showMultiplayer)
-            _MultiplayerLaunchSection(
-              onEnterArena: () => context.push(RouteNames.multiplayer),
+          if (showChooser)
+            _PlayModeChooserView(
+              onSelectPractice: () =>
+                  onExperienceChanged(_PlayExperience.practice),
+              onSelectMultiplayer: () => context.push(RouteNames.multiplayer),
             )
           else ...[
             _GameModePicker(
@@ -604,13 +612,13 @@ class _SetupContent extends StatelessWidget {
   }
 }
 
-class _PlayExperienceSelector extends StatelessWidget {
-  final _PlayExperience selected;
-  final ValueChanged<_PlayExperience> onChanged;
+class _PlayModeChooserView extends StatelessWidget {
+  final VoidCallback onSelectPractice;
+  final VoidCallback onSelectMultiplayer;
 
-  const _PlayExperienceSelector({
-    required this.selected,
-    required this.onChanged,
+  const _PlayModeChooserView({
+    required this.onSelectPractice,
+    required this.onSelectMultiplayer,
   });
 
   @override
@@ -621,32 +629,43 @@ class _PlayExperienceSelector extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Select Mode', style: textStyles.titleLarge),
-        const SizedBox(height: AppSpacing.sm),
+        Text(
+          'Choose Your Mode',
+          style: textStyles.headingSmall.copyWith(fontWeight: FontWeight.w800),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Pick solo practice or enter the live multiplayer battle arena.',
+          style: textStyles.bodySmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: AppSpacing.lg),
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: _ExperienceOptionCard(
-                key: const Key('play-mode-practice-card'),
-                title: 'Practice Mode',
-                subtitle: 'Learn at your pace',
-                icon: Icons.school_rounded,
-                accentColor: colors.primary,
-                selected: selected == _PlayExperience.practice,
-                onTap: () => onChanged(_PlayExperience.practice),
+              child: _UniquePlayCard(
+                key: const Key('play-mode-multiplayer-card'),
+                title: 'MULTIPLAYER',
+                subtitle:
+                    'Compete live with friends or your class and earn podium rank & XP.',
+                imagePath: 'assets/images/play/multiplayer_card.jpg',
+                borderColor: AppColors.coinGold,
+                badge: 'LIVE',
+                onTap: onSelectMultiplayer,
               ),
             ),
             const SizedBox(width: AppSpacing.sm),
             Expanded(
-              child: _ExperienceOptionCard(
-                key: const Key('play-mode-multiplayer-card'),
-                title: 'Multiplayer',
-                subtitle: 'Compete live',
-                icon: Icons.emoji_events_rounded,
-                accentColor: AppColors.coinGold,
-                badge: 'LIVE',
-                selected: selected == _PlayExperience.multiplayer,
-                onTap: () => onChanged(_PlayExperience.multiplayer),
+              child: _UniquePlayCard(
+                key: const Key('play-mode-practice-card'),
+                title: 'PRACTICE',
+                subtitle:
+                    'Sharpen your skills at your own pace across all the game modes.',
+                imagePath: 'assets/images/play/practice_card.jpg',
+                borderColor: colors.secondary,
+                onTap: onSelectPractice,
               ),
             ),
           ],
@@ -656,70 +675,86 @@ class _PlayExperienceSelector extends StatelessWidget {
   }
 }
 
-class _ExperienceOptionCard extends StatelessWidget {
+class _UniquePlayCard extends StatelessWidget {
   final String title;
   final String subtitle;
-  final IconData icon;
-  final Color accentColor;
+  final String imagePath;
+  final Color borderColor;
   final String? badge;
-  final bool selected;
   final VoidCallback onTap;
 
-  const _ExperienceOptionCard({
+  const _UniquePlayCard({
     super.key,
     required this.title,
     required this.subtitle,
-    required this.icon,
-    required this.accentColor,
-    required this.selected,
+    required this.imagePath,
+    required this.borderColor,
     required this.onTap,
     this.badge,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.themeColors;
     final textStyles = context.appTextStyles;
 
     return AppPressable(
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: AppSpacing.paddingMd,
-        decoration: BoxDecoration(
-          color: selected
-              ? accentColor.withValues(alpha: 0.14)
-              : colors.surface,
-          borderRadius: AppDimensions.radiusCard,
-          border: Border.all(
-            color: selected ? accentColor : colors.border,
-            width: selected ? 2 : 1,
+      borderRadius: AppDimensions.radiusCard,
+      child: AspectRatio(
+        aspectRatio: 0.64,
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: AppDimensions.radiusCard,
+            boxShadow: [
+              BoxShadow(
+                color: borderColor.withValues(alpha: 0.22),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
           ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: accentColor.withValues(alpha: 0.16),
-                    borderRadius: AppDimensions.radiusSm,
+          foregroundDecoration: BoxDecoration(
+            borderRadius: AppDimensions.radiusCard,
+            border: Border.all(
+              color: borderColor.withValues(alpha: 0.85),
+              width: 1.8,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: AppDimensions.radiusCard,
+            child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                imagePath,
+                fit: BoxFit.cover,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.35, 0.72, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.72),
+                      Colors.black.withValues(alpha: 0.94),
+                    ],
                   ),
-                  child: Icon(icon, color: accentColor, size: 22),
                 ),
-                const Spacer(),
-                if (badge != null)
-                  Container(
+              ),
+              if (badge != null)
+                Positioned(
+                  top: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 2,
+                      horizontal: 8,
+                      vertical: 3,
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.coinGold,
-                      borderRadius: AppDimensions.radiusSm,
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
                       badge!,
@@ -728,109 +763,47 @@ class _ExperienceOptionCard extends StatelessWidget {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                  )
-                else if (selected)
-                  Icon(
-                    Icons.check_circle_rounded,
-                    color: accentColor,
-                    size: 20,
                   ),
-              ],
-            ),
-            const SizedBox(height: AppSpacing.sm),
-            Text(
-              title,
-              style: textStyles.titleMedium.copyWith(
-                fontWeight: FontWeight.w800,
+                ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.sm,
+                  AppSpacing.md,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Text(
+                      title,
+                      style: textStyles.titleMedium.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 1.2,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: textStyles.caption.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                        height: 1.25,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            ],
             ),
-            const SizedBox(height: 2),
-            Text(
-              subtitle,
-              style: textStyles.caption,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+          ),
         ),
-      ),
-    );
-  }
-}
-
-class _MultiplayerLaunchSection extends StatelessWidget {
-  final VoidCallback onEnterArena;
-
-  const _MultiplayerLaunchSection({required this.onEnterArena});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final textStyles = context.appTextStyles;
-
-    return Container(
-      padding: AppSpacing.paddingLg,
-      decoration: BoxDecoration(
-        borderRadius: AppDimensions.radiusCard,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [colors.primary, colors.secondary],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: colors.primary.withValues(alpha: 0.3),
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 68,
-              height: 68,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: colors.textInverse.withValues(alpha: 0.16),
-                border: Border.all(color: AppColors.coinGold, width: 2),
-              ),
-              child: const Icon(
-                Icons.emoji_events_rounded,
-                color: AppColors.coinGold,
-                size: 36,
-              ),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'Battle Arena',
-            style: textStyles.headingLarge.copyWith(
-              color: colors.textInverse,
-              fontWeight: FontWeight.w900,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Create a live room or join with a code to compete with friends & classmates!',
-            style: textStyles.bodySmall.copyWith(
-              color: colors.textInverse.withValues(alpha: 0.92),
-            ),
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          AppButton(
-            key: const Key('play-enter-multiplayer-btn'),
-            label: 'Enter Battle Arena',
-            leadingIcon: const Icon(Icons.bolt_rounded),
-            onPressed: onEnterArena,
-          ),
-        ],
       ),
     );
   }
@@ -1077,7 +1050,7 @@ class _GameModePicker extends ConsumerWidget {
         const SizedBox(height: AppSpacing.sm),
         GridView.count(
           crossAxisCount: 2,
-          childAspectRatio: 1.08,
+          childAspectRatio: 0.78,
           crossAxisSpacing: AppSpacing.ms,
           mainAxisSpacing: AppSpacing.ms,
           shrinkWrap: true,
@@ -1127,80 +1100,107 @@ class _SelectableQuizModeCard extends StatelessWidget {
       child: AnimatedOpacity(
         duration: const Duration(milliseconds: 150),
         opacity: enabled ? 1 : 0.58,
-        child: DecoratedBox(
+        child: Container(
           decoration: BoxDecoration(
-            gradient: isSelected
-                ? LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      accent.withValues(alpha: 0.26),
-                      accent.withValues(alpha: 0.08),
-                    ],
-                  )
-                : null,
-            color: isSelected ? null : colors.cardBackground,
             borderRadius: AppDimensions.radiusCard,
-            border: Border.all(
-              color: isSelected ? accent : colors.border,
-              width: isSelected ? 2 : 1,
-            ),
             boxShadow: [
               if (isSelected)
                 BoxShadow(
-                  color: accent.withValues(alpha: 0.28),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
+                  color: accent.withValues(alpha: 0.35),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
                 ),
             ],
           ),
-          child: Padding(
-            padding: AppSpacing.paddingMd,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.18),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(_modeIcon(mode), color: accent, size: 26),
+          foregroundDecoration: BoxDecoration(
+            borderRadius: AppDimensions.radiusCard,
+            border: Border.all(
+              color: isSelected ? accent : colors.border,
+              width: isSelected ? 2.4 : 1.2,
+            ),
+          ),
+          child: ClipRRect(
+            borderRadius: AppDimensions.radiusCard,
+            child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                _modeArtworkPath(mode),
+                fit: BoxFit.cover,
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.32, 0.7, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      Colors.black.withValues(alpha: 0.72),
+                      Colors.black.withValues(alpha: 0.94),
+                    ],
+                  ),
+                ),
+              ),
+              if (isSelected)
+                Positioned(
+                  top: AppSpacing.sm,
+                  right: AppSpacing.sm,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.black.withValues(alpha: 0.55),
                     ),
-                    const Spacer(),
-                    if (isSelected)
-                      Icon(Icons.check_circle, color: accent, size: 22),
+                    child: Icon(Icons.check_circle, color: accent, size: 24),
+                  ),
+                ),
+              Padding(
+                padding: AppSpacing.paddingMd,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _modeShortName(mode),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: context.appTextStyles.titleMedium.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      unavailableReason ?? _modeDescription(mode),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      softWrap: true,
+                      style: context.appTextStyles.labelSmall.copyWith(
+                        color: Colors.white.withValues(alpha: 0.85),
+                      ),
+                    ),
                   ],
                 ),
-                const Spacer(),
-                Text(
-                  _modeShortName(mode),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: context.appTextStyles.titleMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xs),
-                Text(
-                  unavailableReason ?? _modeDescription(mode),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  softWrap: true,
-                  style: context.appTextStyles.labelSmall.copyWith(
-                    color: colors.textSecondary,
-                  ),
-                ),
-              ],
+              ),
+            ],
             ),
           ),
         ),
       ),
     );
+  }
+}
+
+String _modeArtworkPath(QuestionType mode) {
+  switch (mode) {
+    case QuestionType.mcq:
+      return 'assets/images/play/mode_mcq.jpg';
+    case QuestionType.matchTheFollowing:
+      return 'assets/images/play/mode_match.jpg';
+    case QuestionType.sortItRight:
+      return 'assets/images/play/mode_sort.jpg';
+    case QuestionType.suddenDeath:
+      return 'assets/images/play/mode_sudden_death.jpg';
   }
 }
 

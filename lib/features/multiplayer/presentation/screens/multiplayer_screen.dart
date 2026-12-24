@@ -89,11 +89,12 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
   final _codeController = TextEditingController();
   String _selectedSubject = _subjects.first;
   MultiplayerGameMode _selectedMode = MultiplayerGameMode.mcq;
+  late bool _showJoinTab;
 
   @override
   void initState() {
     super.initState();
-    _codeController.addListener(() => setState(() {}));
+    _showJoinTab = widget.adminBattleId != null;
   }
 
   @override
@@ -106,10 +107,11 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final textStyles = context.appTextStyles;
-    final rawCode = _codeController.text.trim().toUpperCase();
     final adminBattle = widget.adminBattleId != null
         ? ref.watch(adminLiveBattleProvider)
         : null;
+    final showJoinOnly = adminBattle != null;
+    final isJoinActive = showJoinOnly || _showJoinTab;
 
     return SingleChildScrollView(
       padding: AppSpacing.paddingMd,
@@ -181,157 +183,101 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
                 ),
                 const SizedBox(height: AppSpacing.md),
               ] else ...[
-              Container(
-                padding: AppSpacing.paddingLg,
-                decoration: BoxDecoration(
-                  borderRadius: AppDimensions.radiusCard,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      colors.primary,
-                      colors.secondary,
-                    ],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: colors.primary.withValues(alpha: 0.34),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          Icons.flag_rounded,
-                          color: colors.textInverse.withValues(alpha: 0.85),
-                          size: 26,
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: colors.textInverse.withValues(alpha: 0.16),
-                            border: Border.all(
-                              color: AppColors.coinGold,
-                              width: 2.2,
-                            ),
-                            boxShadow: [
-                              BoxShadow(
-                                color: AppColors.coinGold.withValues(alpha: 0.35),
-                                blurRadius: 16,
-                              ),
-                            ],
-                          ),
-                          child: const Icon(
-                            Icons.emoji_events_rounded,
-                            color: AppColors.coinGold,
-                            size: 38,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Icon(
-                          Icons.flag_rounded,
-                          color: colors.textInverse.withValues(alpha: 0.85),
-                          size: 26,
-                        ),
+                // Compact Battle Arena Banner (high-contrast white on primary)
+                Container(
+                  padding: AppSpacing.paddingMd,
+                  decoration: BoxDecoration(
+                    borderRadius: AppDimensions.radiusCard,
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        colors.primary,
+                        colors.primary.withValues(alpha: 0.78),
                       ],
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Text(
-                      'Battle Arena',
-                      style: textStyles.headingLarge.copyWith(
-                        color: colors.textInverse,
-                        fontWeight: FontWeight.w900,
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Challenge your class, race the clock & win!',
-                      style: textStyles.bodySmall.copyWith(
-                        color: colors.textInverse.withValues(alpha: 0.92),
-                      ),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: AppSpacing.sm,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.textInverse.withValues(alpha: 0.14),
-                        borderRadius: AppDimensions.radiusMd,
-                      ),
-                      child: Row(
-                        children: [
-                          _HeroStatColumn(
-                            icon: Icons.groups_rounded,
-                            value: 'Up to 50',
-                            label: 'Players',
-                            textColor: colors.textInverse,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 52,
+                        height: 52,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: 0.16),
+                          border: Border.all(
+                            color: AppColors.coinGold,
+                            width: 1.8,
                           ),
-                          _HeroStatDivider(color: colors.textInverse),
-                          _HeroStatColumn(
-                            icon: Icons.quiz_rounded,
-                            value: 'Live Qs',
-                            label: 'Timed',
-                            textColor: colors.textInverse,
-                          ),
-                          _HeroStatDivider(color: colors.textInverse),
-                          _HeroStatColumn(
-                            icon: Icons.bolt_rounded,
-                            value: 'Instant',
-                            label: 'Podium',
-                            textColor: colors.textInverse,
-                          ),
-                        ],
+                        ),
+                        child: const Icon(
+                          Icons.emoji_events_rounded,
+                          color: AppColors.coinGold,
+                          size: 28,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.coinGold,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.workspace_premium_rounded,
-                            color: Colors.black,
-                            size: 16,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            'Be a Champion!',
-                            style: textStyles.labelLarge.copyWith(
-                              color: Colors.black,
-                              fontWeight: FontWeight.w900,
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Battle Arena',
+                              style: textStyles.titleLarge.copyWith(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w900,
+                              ),
                             ),
-                          ),
-                        ],
+                            const SizedBox(height: 2),
+                            Text(
+                              'Host a room for friends, or join with a code or QR.',
+                              style: textStyles.bodySmall.copyWith(
+                                color: Colors.white.withValues(alpha: 0.9),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              ],
-              const SizedBox(height: AppSpacing.lg),
+                const SizedBox(height: AppSpacing.md),
 
-              // Create a Room Card (hidden when joining an Admin Battle from Homepage)
-              if (adminBattle == null) ...[
+                // Clear 2-tab switcher so both options are immediately visible
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.surface,
+                    borderRadius: AppDimensions.radiusMd,
+                    border: Border.all(color: colors.border),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _HubModeTab(
+                          label: 'Create a Room',
+                          icon: Icons.add_circle_outline_rounded,
+                          selected: !isJoinActive,
+                          onTap: () => setState(() => _showJoinTab = false),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: _HubModeTab(
+                          label: 'Join with Code',
+                          icon: Icons.qr_code_scanner_rounded,
+                          selected: isJoinActive,
+                          onTap: () => setState(() => _showJoinTab = true),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+
+              // Create a Room Card
+              if (!isJoinActive) ...[
               AppCard(
                 variant: AppCardVariant.surface,
                 padding: AppSpacing.paddingLg,
@@ -360,13 +306,13 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Create a Room',
+                                'Host a Live Battle',
                                 style: textStyles.titleMedium.copyWith(
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               Text(
-                                'Host a live quiz battle for your squad',
+                                '1. Pick subject & format, then share your Room Code',
                                 style: textStyles.caption,
                               ),
                             ],
@@ -447,129 +393,93 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
               const SizedBox(height: AppSpacing.md),
               ],
 
-              // Join Battle Card with PIN-box preview (Reference 2 Screen 4)
-              AppCard(
-                variant: AppCardVariant.outlined,
-                padding: AppSpacing.paddingLg,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(
-                            color: colors.success.withValues(alpha: 0.16),
-                            borderRadius: AppDimensions.radiusSm,
-                          ),
-                          child: Icon(
-                            Icons.qr_code_scanner_rounded,
-                            color: colors.success,
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Join with Code',
-                                style: textStyles.titleMedium.copyWith(
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              Text(
-                                'Enter a host code to jump straight in',
-                                style: textStyles.caption,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-
-                    // Segmented PIN-box visual preview
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        for (var i = 0; i < 6; i++)
-                          Expanded(
-                            child: Container(
-                              margin: EdgeInsets.only(right: i < 5 ? 6 : 0),
-                              height: 44,
-                              alignment: Alignment.center,
-                              decoration: BoxDecoration(
-                                color: i < rawCode.length
-                                    ? colors.primary.withValues(alpha: 0.14)
-                                    : colors.surfaceElevated,
-                                borderRadius: AppDimensions.radiusSm,
-                                border: Border.all(
-                                  color: i < rawCode.length
-                                      ? colors.primary
-                                      : colors.border,
-                                  width: i < rawCode.length ? 1.6 : 1,
-                                ),
-                              ),
-                              child: Text(
-                                i < rawCode.length ? rawCode[i] : '•',
-                                style: textStyles.titleMedium.copyWith(
-                                  fontWeight: FontWeight.w900,
-                                  color: i < rawCode.length
-                                      ? colors.primary
-                                      : colors.textMuted,
-                                ),
-                              ),
+              // Join Battle Card
+              if (isJoinActive)
+                AppCard(
+                  variant: AppCardVariant.surface,
+                  padding: AppSpacing.paddingLg,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              color: colors.success.withValues(alpha: 0.16),
+                              borderRadius: AppDimensions.radiusSm,
                             ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-
-                    AppTextField(
-                      key: const Key('mp-join-code-field'),
-                      controller: _codeController,
-                      label: 'Room Code',
-                      hint: 'e.g. SKV92A',
-                      leadingIcon: const Icon(Icons.key_rounded),
-                      textCapitalization: TextCapitalization.characters,
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AppButton(
-                            key: const Key('mp-join-room-btn'),
-                            label: 'Join Battle',
-                            variant: AppButtonVariant.secondary,
-                            leadingIcon: const Icon(Icons.login_rounded),
-                            onPressed: () {
-                              ref
-                                  .read(
-                                    multiplayerRoomControllerProvider.notifier,
-                                  )
-                                  .joinRoom(_codeController.text);
-                            },
-                          ),
-                        ),
-                        const SizedBox(width: AppSpacing.sm),
-                        Expanded(
-                          child: AppButton(
-                            key: const Key('mp-scan-qr-btn'),
-                            label: 'Scan QR',
-                            variant: AppButtonVariant.outline,
-                            leadingIcon: const Icon(
+                            child: Icon(
                               Icons.qr_code_scanner_rounded,
+                              color: colors.success,
                             ),
-                            onPressed: () => _showQrScannerSheet(context),
                           ),
-                        ),
-                      ],
-                    ),
-                  ],
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Join with Code or QR',
+                                  style: textStyles.titleMedium.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                Text(
+                                  'Enter the room code from your host or teacher, or scan their QR code.',
+                                  style: textStyles.caption,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      AppTextField(
+                        key: const Key('mp-join-code-field'),
+                        controller: _codeController,
+                        label: 'Room Code',
+                        hint: 'Enter 6-character code (e.g. ADM582)',
+                        leadingIcon: const Icon(Icons.key_rounded),
+                        textCapitalization: TextCapitalization.characters,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppButton(
+                              key: const Key('mp-join-room-btn'),
+                              label: 'Join Battle',
+                              variant: AppButtonVariant.secondary,
+                              leadingIcon: const Icon(Icons.login_rounded),
+                              onPressed: () {
+                                ref
+                                    .read(
+                                      multiplayerRoomControllerProvider
+                                          .notifier,
+                                    )
+                                    .joinRoom(_codeController.text);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: AppButton(
+                              key: const Key('mp-scan-qr-btn'),
+                              label: 'Scan QR',
+                              variant: AppButtonVariant.outline,
+                              leadingIcon: const Icon(
+                                Icons.qr_code_scanner_rounded,
+                              ),
+                              onPressed: () => _showQrScannerSheet(context),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
               const SizedBox(height: AppSpacing.lg),
             ],
           ),
@@ -671,59 +581,60 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
   }
 }
 
-class _HeroStatColumn extends StatelessWidget {
-  final IconData icon;
-  final String value;
+class _HubModeTab extends StatelessWidget {
   final String label;
-  final Color textColor;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
 
-  const _HeroStatColumn({
-    required this.icon,
-    required this.value,
+  const _HubModeTab({
     required this.label,
-    required this.textColor,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.themeColors;
     final textStyles = context.appTextStyles;
-    return Expanded(
-      child: Column(
-        children: [
-          Icon(icon, color: AppColors.coinGold, size: 18),
-          const SizedBox(height: 2),
-          Text(
-            value,
-            style: textStyles.labelLarge.copyWith(
-              color: textColor,
-              fontWeight: FontWeight.w800,
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: AppDimensions.radiusSm,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.sm,
+        ),
+        decoration: BoxDecoration(
+          color: selected ? colors.primary : Colors.transparent,
+          borderRadius: AppDimensions.radiusSm,
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              size: 18,
+              color: selected ? Colors.white : colors.textSecondary,
             ),
-            textAlign: TextAlign.center,
-          ),
-          Text(
-            label,
-            style: textStyles.caption.copyWith(
-              color: textColor.withValues(alpha: 0.8),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                style: textStyles.labelLarge.copyWith(
+                  color: selected ? Colors.white : colors.textSecondary,
+                  fontWeight: FontWeight.w800,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-            textAlign: TextAlign.center,
-          ),
-        ],
+          ],
+        ),
       ),
-    );
-  }
-}
-
-class _HeroStatDivider extends StatelessWidget {
-  final Color color;
-
-  const _HeroStatDivider({required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 1,
-      height: 32,
-      color: color.withValues(alpha: 0.2),
     );
   }
 }

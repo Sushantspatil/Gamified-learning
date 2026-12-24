@@ -91,6 +91,9 @@ void main() {
       await tester.pumpWidget(buildSubject());
       await tester.pumpAndSettle();
 
+      await tester.tap(find.text('Join with Code'));
+      await tester.pumpAndSettle();
+
       final codeField = find.byKey(const Key('mp-join-code-field'));
       await tester.ensureVisible(codeField);
       await tester.enterText(codeField, 'SKV99Z');
