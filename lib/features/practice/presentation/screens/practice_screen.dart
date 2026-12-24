@@ -330,6 +330,9 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
 
     return GameScaffold(
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        scrolledUnderElevation: 0,
         leading:
             FeatureFlags.enableMultiplayer &&
                 _experience == _PlayExperience.practice
@@ -554,24 +557,50 @@ class _SetupContent extends StatelessWidget {
     final showChooser =
         FeatureFlags.enableMultiplayer && experience == null;
 
-    return SingleChildScrollView(
-      controller: scrollController,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenPadding,
-        AppSpacing.md,
-        AppSpacing.screenPadding,
-        112,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (showChooser)
-            _PlayModeChooserView(
-              onSelectPractice: () =>
-                  onExperienceChanged(_PlayExperience.practice),
-              onSelectMultiplayer: () => context.push(RouteNames.multiplayer),
-            )
-          else ...[
+    if (showChooser) {
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            controller: scrollController,
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screenPadding,
+              AppSpacing.md,
+              AppSpacing.screenPadding,
+              96,
+            ),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                minHeight: (constraints.maxHeight - AppSpacing.md - 96).clamp(
+                  0.0,
+                  double.infinity,
+                ),
+              ),
+              child: Center(
+                child: _PlayModeChooserView(
+                  onSelectPractice: () =>
+                      onExperienceChanged(_PlayExperience.practice),
+                  onSelectMultiplayer: () =>
+                      context.push(RouteNames.multiplayer),
+                ),
+              ),
+            ),
+          );
+        },
+      );
+    }
+
+    return SizedBox.expand(
+      child: SingleChildScrollView(
+        controller: scrollController,
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenPadding,
+          AppSpacing.md,
+          AppSpacing.screenPadding,
+          112,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
             _GameModePicker(
               selectedTopicId: selectedTopicId,
               selectedMode: selectedMode,
@@ -606,7 +635,7 @@ class _SetupContent extends StatelessWidget {
               ),
             ),
           ],
-        ],
+        ),
       ),
     );
   }

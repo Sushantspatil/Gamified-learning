@@ -31,7 +31,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   static const String _splashAssetPath =
-      'assets/images/splash/skillverse_splash_no_loader.png';
+      'assets/images/splash/skillverse_splash_daytime.jpg';
 
   // 1. Initial fade-in & screen exit transition controller
   late final AnimationController _transitionController;
@@ -141,12 +141,12 @@ class _SplashScreenState extends State<SplashScreen>
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Color(0xFF060814),
+        systemNavigationBarColor: Color(0xFF1B5CA8),
         systemNavigationBarIconBrightness: Brightness.light,
         systemNavigationBarDividerColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFF060814),
+        backgroundColor: const Color(0xFF1576D6),
         body: FadeTransition(
           opacity: reduceMotion
               ? const AlwaysStoppedAnimation(1.0)
@@ -162,37 +162,13 @@ class _SplashScreenState extends State<SplashScreen>
               return Stack(
                 fit: StackFit.expand,
                 children: [
-                  // 1. Upper Splash Artwork (No baked loader) with ambient breathing animation
+                  // 1. Full-Screen Daytime Splash Artwork (BoxFit.cover, no stretching)
                   Positioned.fill(
-                    bottom: 110.0,
-                    child: Center(
-                      child: AnimatedBuilder(
-                        animation: _ambientLoopController,
-                        builder: (context, child) {
-                          final t = _ambientLoopController.value;
-                          final scale = reduceMotion
-                              ? 1.0
-                              : 1.0 +
-                                    0.015 *
-                                        ((math.sin(
-                                                  t * 2 * math.pi - math.pi / 2,
-                                                ) +
-                                                1) /
-                                            2);
-
-                          return Transform.scale(
-                            scale: scale,
-                            alignment: Alignment.center,
-                            child: child,
-                          );
-                        },
-                        child: Image.asset(
-                          _splashAssetPath,
-                          fit: BoxFit.contain,
-                          alignment: Alignment.center,
-                          filterQuality: FilterQuality.medium,
-                        ),
-                      ),
+                    child: Image.asset(
+                      _splashAssetPath,
+                      fit: BoxFit.cover,
+                      alignment: Alignment.center,
+                      filterQuality: FilterQuality.high,
                     ),
                   ),
 
@@ -262,56 +238,75 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                     ),
 
-                  // 4. Dedicated Bottom Loading Region: Exactly ONE Animated Progress Bar + Label
+                  // 4. Dedicated Bottom Loading Region: Subtle scrim + Animated Progress Bar + Label
                   Positioned(
                     left: 0,
                     right: 0,
                     bottom: 0,
-                    child: SafeArea(
-                      top: false,
-                      child: Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: 28.0,
-                          left: 24.0,
-                          right: 24.0,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            AnimatedBuilder(
-                              animation: Listenable.merge([
-                                _progressAnimation,
-                                _ambientLoopController,
-                              ]),
-                              builder: (context, _) {
-                                final progress = reduceMotion
-                                    ? 1.0
-                                    : _progressAnimation.value;
-                                final shimmer = reduceMotion
-                                    ? 0.0
-                                    : (_ambientLoopController.value * 2.5) %
-                                          1.0;
-
-                                return SplashLoadingBar(
-                                  progress: progress,
-                                  shimmerProgress: shimmer,
-                                  width: barWidth,
-                                  height: barHeight,
-                                );
-                              },
-                            ),
-                            const SizedBox(height: 14.0),
-                            Text(
-                              'Loading your adventure...',
-                              textAlign: TextAlign.center,
-                              style: GoogleFonts.outfit(
-                                color: const Color(0xFFB4C4F0),
-                                fontSize: 14.0,
-                                fontWeight: FontWeight.w500,
-                                letterSpacing: 0.8,
-                              ),
-                            ),
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.transparent,
+                            const Color(0xFF0B2246).withValues(alpha: 0.72),
                           ],
+                        ),
+                      ),
+                      child: SafeArea(
+                        top: false,
+                        child: Padding(
+                          padding: const EdgeInsets.only(
+                            top: 20.0,
+                            bottom: 28.0,
+                            left: 24.0,
+                            right: 24.0,
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              AnimatedBuilder(
+                                animation: Listenable.merge([
+                                  _progressAnimation,
+                                  _ambientLoopController,
+                                ]),
+                                builder: (context, _) {
+                                  final progress = reduceMotion
+                                      ? 1.0
+                                      : _progressAnimation.value;
+                                  final shimmer = reduceMotion
+                                      ? 0.0
+                                      : (_ambientLoopController.value * 2.5) %
+                                            1.0;
+
+                                  return SplashLoadingBar(
+                                    progress: progress,
+                                    shimmerProgress: shimmer,
+                                    width: barWidth,
+                                    height: barHeight,
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 14.0),
+                              Text(
+                                'Loading your adventure...',
+                                textAlign: TextAlign.center,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.white,
+                                  fontSize: 14.0,
+                                  fontWeight: FontWeight.w600,
+                                  letterSpacing: 0.8,
+                                  shadows: const [
+                                    Shadow(
+                                      color: Colors.black54,
+                                      blurRadius: 6,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     ),
