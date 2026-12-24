@@ -675,19 +675,6 @@ class _PlayModeChooserView extends StatelessWidget {
           children: [
             Expanded(
               child: _UniquePlayCard(
-                key: const Key('play-mode-multiplayer-card'),
-                title: 'MULTIPLAYER',
-                subtitle:
-                    'Compete live with friends or your class and earn podium rank & XP.',
-                imagePath: 'assets/images/play/multiplayer_card.jpg',
-                borderColor: AppColors.coinGold,
-                badge: 'LIVE',
-                onTap: onSelectMultiplayer,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _UniquePlayCard(
                 key: const Key('play-mode-practice-card'),
                 title: 'PRACTICE',
                 subtitle:
@@ -695,6 +682,19 @@ class _PlayModeChooserView extends StatelessWidget {
                 imagePath: 'assets/images/play/practice_card.jpg',
                 borderColor: colors.secondary,
                 onTap: onSelectPractice,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: _UniquePlayCard(
+                key: const Key('play-mode-multiplayer-card'),
+                title: 'MULTIPLAYER',
+                subtitle:
+                    'Compete live with friends or your class and earn podium rank & XP.',
+                imagePath: 'assets/images/play/multiplayer_card.jpg',
+                borderColor: AppColors.coinGold,
+                // badge: 'LIVE',
+                onTap: onSelectMultiplayer,
               ),
             ),
           ],
