@@ -138,10 +138,6 @@ class _MultiplayerHubViewState extends ConsumerState<_MultiplayerHubView> {
                       ),
                     ),
                   ),
-                  _StatusBadge(
-                    label: 'UI Preview',
-                    color: colors.warning,
-                  ),
                 ],
               ),
               const SizedBox(height: AppSpacing.md),

@@ -61,6 +61,23 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
   /// The player's current subject is filled in once, the first time it is
   /// known, unless they chose something themselves.
   bool _defaultsApplied = false;
+  bool _chooserImagesPrecached = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_chooserImagesPrecached && FeatureFlags.enableMultiplayer) {
+      _chooserImagesPrecached = true;
+      precacheImage(
+        const AssetImage('assets/images/play/play_chooser_bg.jpg'),
+        context,
+      );
+      precacheImage(
+        const AssetImage('assets/images/play/play_chooser_bg_dark.jpg'),
+        context,
+      );
+    }
+  }
 
   @override
   void initState() {
@@ -328,69 +345,38 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     );
     final canStart = _canStartWith(availability);
 
-    return GameScaffold(
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        leading:
-            FeatureFlags.enableMultiplayer &&
-                _experience == _PlayExperience.practice
-            ? IconButton(
-                key: const Key('play-back-to-modes-btn'),
-                icon: const Icon(Icons.arrow_back_rounded),
-                tooltip: 'Back',
-                onPressed: () => setState(() => _experience = null),
-              )
-            : null,
-        title: Text(
+    final isChooser =
+        FeatureFlags.enableMultiplayer && _experience == null;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+
+    final appBar = AppBar(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      foregroundColor: isChooser
+          ? (isLight ? const Color(0xFF0F172A) : Colors.white)
+          : null,
+      leading:
           FeatureFlags.enableMultiplayer &&
-                  _experience == _PlayExperience.practice
-              ? 'Practice Mode'
-              : 'Play',
-        ),
-        actions: const [ThemeModeMenu()],
-      ),
-      bottomNavigationBar: _experience == _PlayExperience.practice
-          ? SafeArea(
-              minimum: AppSpacing.paddingMd,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_startHint != null)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                      child: Text(
-                        _startHint!,
-                        textAlign: TextAlign.center,
-                        style: context.appTextStyles.labelSmall.copyWith(
-                          color: context.themeColors.textSecondary,
-                        ),
-                      ),
-                    ),
-                  AppButton(
-                    key: const Key('play-start-button'),
-                    label: _startLabel,
-                    leadingIcon: _isStartingGame
-                        ? const SizedBox(
-                            width: 18,
-                            height: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              valueColor: AlwaysStoppedAnimation<Color>(
-                                Colors.white,
-                              ),
-                            ),
-                          )
-                        : const Icon(Icons.play_arrow_rounded),
-                    onPressed: canStart ? _onStartGame : null,
-                  ),
-                ],
-              ),
+              _experience == _PlayExperience.practice
+          ? IconButton(
+              key: const Key('play-back-to-modes-btn'),
+              icon: const Icon(Icons.arrow_back_rounded),
+              tooltip: 'Back',
+              onPressed: () => setState(() => _experience = null),
             )
           : null,
-      body: SafeArea(
-        child: pathsAsync.when(
+      title: Text(
+        FeatureFlags.enableMultiplayer &&
+                _experience == _PlayExperience.practice
+            ? 'Practice Mode'
+            : 'Play',
+      ),
+      actions: const [ThemeModeMenu()],
+    );
+
+    final contentBody = SafeArea(
+      child: pathsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, stackTrace) => _ErrorState(
             message: 'Could not load subjects.',
@@ -482,7 +468,99 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
             );
           },
         ),
-      ),
+      );
+
+    if (isChooser) {
+      return Scaffold(
+        extendBodyBehindAppBar: true,
+        backgroundColor: const Color(0xFF0A0D1A),
+        appBar: appBar,
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/images/play/play_chooser_bg.jpg',
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+            ),
+            AnimatedOpacity(
+              opacity: isLight ? 0.0 : 1.0,
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              child: Image.asset(
+                'assets/images/play/play_chooser_bg_dark.jpg',
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+              ),
+            ),
+            AnimatedContainer(
+              duration: const Duration(milliseconds: 260),
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: isLight
+                      ? [
+                          Colors.white.withValues(alpha: 0.22),
+                          Colors.white.withValues(alpha: 0.08),
+                          Colors.white.withValues(alpha: 0.26),
+                        ]
+                      : [
+                          const Color(0xFF090D22).withValues(alpha: 0.22),
+                          const Color(0xFF090D22).withValues(alpha: 0.08),
+                          const Color(0xFF090D22).withValues(alpha: 0.30),
+                        ],
+                ),
+              ),
+            ),
+            contentBody,
+          ],
+        ),
+      );
+    }
+
+    return GameScaffold(
+      appBar: appBar,
+      bottomNavigationBar: _experience == _PlayExperience.practice
+          ? SafeArea(
+              minimum: AppSpacing.paddingMd,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (_startHint != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                      child: Text(
+                        _startHint!,
+                        textAlign: TextAlign.center,
+                        style: context.appTextStyles.labelSmall.copyWith(
+                          color: context.themeColors.textSecondary,
+                        ),
+                      ),
+                    ),
+                  AppButton(
+                    key: const Key('play-start-button'),
+                    label: _startLabel,
+                    leadingIcon: _isStartingGame
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
+                            ),
+                          )
+                        : const Icon(Icons.play_arrow_rounded),
+                    onPressed: canStart ? _onStartGame : null,
+                  ),
+                ],
+              ),
+            )
+          : null,
+      body: contentBody,
     );
   }
 
@@ -654,20 +732,37 @@ class _PlayModeChooserView extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final textStyles = context.appTextStyles;
+    final isLight = Theme.of(context).brightness == Brightness.light;
+    final titleColor = isLight ? const Color(0xFF0F172A) : Colors.white;
+    final subtitleColor = isLight
+        ? const Color(0xFF334155)
+        : Colors.white.withValues(alpha: 0.86);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Choose Your Mode',
-          style: textStyles.headingSmall.copyWith(fontWeight: FontWeight.w800),
+        AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          style: textStyles.headingSmall.copyWith(
+            color: titleColor,
+            fontWeight: FontWeight.w800,
+          ),
           textAlign: TextAlign.center,
+          child: const Text('Choose Your Mode'),
         ),
         const SizedBox(height: 4),
-        Text(
-          'Pick solo practice or enter the live multiplayer battle arena.',
-          style: textStyles.bodySmall,
+        AnimatedDefaultTextStyle(
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          style: textStyles.bodySmall.copyWith(
+            color: subtitleColor,
+            fontWeight: isLight ? FontWeight.w600 : FontWeight.w500,
+          ),
           textAlign: TextAlign.center,
+          child: const Text(
+            'Pick solo practice or enter the live multiplayer battle arena.',
+          ),
         ),
         const SizedBox(height: AppSpacing.lg),
         Row(
@@ -719,6 +814,8 @@ class _UniquePlayCard extends StatelessWidget {
     required this.imagePath,
     required this.borderColor,
     required this.onTap,
+    // Used when ENABLE_MULTIPLAYER=true.
+    // ignore: unused_element_parameter
     this.badge,
   });
 
