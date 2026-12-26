@@ -58,22 +58,15 @@ class DashboardScreen extends ConsumerWidget {
     final pathsAsync = ref.watch(learningPathsProvider);
     final rewards = ref.watch(rewardsProvider);
 
-    final canSpin = rewards.canSpinOn(
-      dateKey(ref.read(rewardsClockProvider)()),
-    );
-    final streakCount = streakAsync.valueOrNull?.currentStreak ?? 0;
-
     return ReminderHost(
       child: GameScaffold(
         body: SafeArea(
           bottom: false,
-          child: Stack(
+          child: ListView(
+            // No side padding here: each block pads itself, so the subjects row
+            // can run to the screen edges.
+            padding: const EdgeInsets.only(top: AppSpacing.md, bottom: 96),
             children: [
-              ListView(
-                // No side padding here: each block pads itself, so the subjects row
-                // can run to the screen edges.
-                padding: const EdgeInsets.only(top: AppSpacing.md, bottom: 120),
-                children: [
               _ScreenPadding(
                 child: _ProfileHeader(
                   displayName: user?.displayName ?? 'Learner',
@@ -133,68 +126,19 @@ class DashboardScreen extends ConsumerWidget {
               _ScreenPadding(
                 child: _QuickPracticeSection(selectedPathId: selectedPathId),
               ),
+              const SizedBox(height: AppSpacing.md),
+              _ScreenPadding(
+                child: _WhiteQuickTilesRow(
+                  streakAsync: streakAsync,
+                  rewards: rewards,
+                ),
+              ),
               const SizedBox(height: AppSpacing.lg),
               // Left out when there are no goals; it carries its own gap.
               const _ScreenPadding(child: _DailyGoalSection()),
               _SubjectsSection(
                 pathsAsync: pathsAsync,
                 selectedPathId: selectedPathId,
-              ),
-            ],
-          ),
-              Positioned(
-                left: 6,
-                bottom: 8,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _FloatingHudMedallion(
-                      key: const Key('floating_shop_button'),
-                      icon: Icons.storefront_rounded,
-                      label: 'SHOP',
-                      primaryColor: const Color(0xFF8B5CF6),
-                      secondaryColor: const Color(0xFF4F46E5),
-                      onTap: () => context.push(RouteNames.shop),
-                    ),
-                    const SizedBox(height: 6),
-                    _FloatingHudMedallion(
-                      key: const Key('floating_chests_button'),
-                      icon: Icons.inventory_2_rounded,
-                      label: 'CHESTS',
-                      primaryColor: const Color(0xFFF59E0B),
-                      secondaryColor: const Color(0xFFD97706),
-                      showDot: rewards.anyChestReady,
-                      onTap: () => context.push(RouteNames.chest),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                right: 6,
-                bottom: 8,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _FloatingHudMedallion(
-                      key: const Key('floating_spin_button'),
-                      icon: Icons.casino_rounded,
-                      label: 'SPIN',
-                      primaryColor: const Color(0xFFEC4899),
-                      secondaryColor: const Color(0xFF9333EA),
-                      showDot: canSpin,
-                      onTap: () => context.push(RouteNames.spinWheel),
-                    ),
-                    const SizedBox(height: 6),
-                    _FloatingHudMedallion(
-                      key: const Key('floating_streak_button'),
-                      icon: Icons.local_fire_department_rounded,
-                      label: '${streakCount}D',
-                      primaryColor: const Color(0xFFFF6B2C),
-                      secondaryColor: const Color(0xFFDC2626),
-                      onTap: () => _showStreakSheet(context, streakAsync),
-                    ),
-                  ],
-                ),
               ),
             ],
           ),
@@ -1444,150 +1388,169 @@ class _DailyRewardCard extends ConsumerWidget {
   }
 }
 
-/// Premium floating game-HUD medallion for Shop, Chests, Spin, and Streak.
-class _FloatingHudMedallion extends StatelessWidget {
+/// Four floating-style white rounded-square quick tiles (Shop, Chests, Free
+/// spin, Streak) matching the clean mobile-game reference style.
+class _WhiteQuickTilesRow extends ConsumerWidget {
+  final AsyncValue<Streak> streakAsync;
+  final dynamic rewards;
+
+  const _WhiteQuickTilesRow({
+    required this.streakAsync,
+    required this.rewards,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final canSpin = rewards.canSpinOn(
+      dateKey(ref.read(rewardsClockProvider)()),
+    ) as bool;
+    final chestReady = rewards.anyChestReady as bool;
+    final streakCount = streakAsync.valueOrNull?.currentStreak ?? 0;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Expanded(
+          child: _WhiteQuickTile(
+            key: const Key('floating_shop_button'),
+            icon: Icons.storefront_rounded,
+            iconColor: const Color(0xFF7C3AED),
+            label: 'Shop',
+            onTap: () => context.push(RouteNames.shop),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _WhiteQuickTile(
+            key: const Key('floating_chests_button'),
+            icon: Icons.inventory_2_rounded,
+            iconColor: const Color(0xFFD97706),
+            label: chestReady ? 'Open' : 'Chests',
+            badgeCount: chestReady ? 1 : null,
+            onTap: () => context.push(RouteNames.chest),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _WhiteQuickTile(
+            key: const Key('floating_spin_button'),
+            icon: Icons.casino_rounded,
+            iconColor: const Color(0xFFDB2777),
+            label: canSpin ? 'Free spin' : 'Spin',
+            badgeCount: canSpin ? 1 : null,
+            onTap: () => context.push(RouteNames.spinWheel),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        Expanded(
+          child: _WhiteQuickTile(
+            key: const Key('floating_streak_button'),
+            icon: Icons.local_fire_department_rounded,
+            iconColor: AppColors.streakFire,
+            label: streakCount > 0 ? '$streakCount days' : 'Streak',
+            onTap: () => _showStreakSheet(context, streakAsync),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WhiteQuickTile extends StatelessWidget {
   final IconData icon;
+  final Color iconColor;
   final String label;
-  final Color primaryColor;
-  final Color secondaryColor;
-  final bool showDot;
+  final int? badgeCount;
   final VoidCallback onTap;
 
-  const _FloatingHudMedallion({
+  const _WhiteQuickTile({
     super.key,
     required this.icon,
+    required this.iconColor,
     required this.label,
-    required this.primaryColor,
-    required this.secondaryColor,
     required this.onTap,
-    this.showDot = false,
+    this.badgeCount,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.themeColors;
     final styles = context.appTextStyles;
 
     return AppPressable(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        width: 52,
-        height: 46,
-        child: Stack(
-          alignment: Alignment.topCenter,
-          clipBehavior: Clip.none,
-          children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [primaryColor, secondaryColor],
-                ),
-                border: Border.all(
-                  color: Colors.white.withValues(alpha: 0.72),
-                  width: 1.5,
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryColor.withValues(alpha: 0.45),
-                    blurRadius: 12,
-                    offset: const Offset(0, 3),
-                  ),
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.35),
-                    blurRadius: 6,
-                    offset: const Offset(0, 3),
-                  ),
-                ],
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  // Top glossy glass highlight.
-                  Positioned(
-                    top: 3,
-                    left: 7,
-                    right: 7,
-                    child: Container(
-                      height: 10,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(999),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Colors.white.withValues(alpha: 0.45),
-                            Colors.white.withValues(alpha: 0.0),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 3),
-                    child: Icon(icon, color: Colors.white, size: 20),
-                  ),
-                ],
-              ),
-            ),
-            if (showDot)
-              Positioned(
-                top: -1,
-                right: 4,
-                child: Container(
-                  width: 11,
-                  height: 11,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFEF4444),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.white, width: 1.8),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFEF4444).withValues(alpha: 0.6),
-                        blurRadius: 6,
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            Positioned(
-              bottom: 0,
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+      borderRadius: BorderRadius.circular(16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0B1026),
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: primaryColor.withValues(alpha: 0.85),
-                    width: 1,
-                  ),
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.4),
-                      blurRadius: 4,
+                      color: Colors.black.withValues(alpha: 0.22),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                    BoxShadow(
+                      color: iconColor.withValues(alpha: 0.16),
+                      blurRadius: 8,
+                      offset: const Offset(0, 2),
                     ),
                   ],
                 ),
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  softWrap: false,
-                  style: styles.labelSmall.copyWith(
-                    color: Colors.white,
-                    fontSize: 8.5,
-                    letterSpacing: 0.4,
-                    fontWeight: FontWeight.w900,
-                    height: 1.1,
+                child: Icon(icon, color: iconColor, size: 28),
+              ),
+              if (badgeCount != null)
+                Positioned(
+                  top: -5,
+                  right: -5,
+                  child: Container(
+                    width: 20,
+                    height: 20,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEF4444),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 1.8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: const Color(0xFFEF4444).withValues(alpha: 0.45),
+                          blurRadius: 6,
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      '$badgeCount',
+                      style: styles.labelSmall.copyWith(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                      ),
+                    ),
                   ),
                 ),
-              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: styles.caption.copyWith(
+              color: colors.textPrimary,
+              fontWeight: FontWeight.w700,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

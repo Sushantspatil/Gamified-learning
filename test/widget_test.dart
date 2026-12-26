@@ -581,7 +581,12 @@ void main() {
     // Shown on the goal itself and in the section header.
     expect(find.text('0 of 1'), findsWidgets);
 
-    // Streak details live behind the floating Streak medallion on the right edge.
+    // Streak details live behind the Streak quick tile.
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('floating_streak_button')),
+      200,
+      scrollable: page,
+    );
     await tester.tap(find.byKey(const Key('floating_streak_button')));
     await tester.pumpAndSettle();
     expect(find.text('Your streak'), findsOneWidget);
