@@ -81,24 +81,37 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.md),
-              _ScreenPadding(
-                child: MascotCard(
-                  displayName: user?.displayName ?? 'Learner',
-                  streak: streakAsync.valueOrNull?.currentStreak ?? 0,
-                  chestReady: rewards.anyChestReady,
-                  canSpin: rewards.canSpinOn(
-                    dateKey(ref.read(rewardsClockProvider)()),
-                  ),
-                  cosmetics: Character3dCosmetics.fromShopIds(
-                    avatarId: rewards.equippedAvatar,
-                    frameId: rewards.equippedFrame,
-                  ),
-                  onPlay: () => context.go(RouteNames.practice),
-                ),
-              ),
-              if (FeatureFlags.enableMultiplayer) ...[
-                const _AdminBattleSection(),
-              ],
+              FeatureFlags.enableMultiplayer
+                  ? _HomeHeroCarousel(
+                      mascotCard: MascotCard(
+                        displayName: user?.displayName ?? 'Learner',
+                        streak: streakAsync.valueOrNull?.currentStreak ?? 0,
+                        chestReady: rewards.anyChestReady,
+                        canSpin: rewards.canSpinOn(
+                          dateKey(ref.read(rewardsClockProvider)()),
+                        ),
+                        cosmetics: Character3dCosmetics.fromShopIds(
+                          avatarId: rewards.equippedAvatar,
+                          frameId: rewards.equippedFrame,
+                        ),
+                        onPlay: () => context.go(RouteNames.practice),
+                      ),
+                    )
+                  : _ScreenPadding(
+                      child: MascotCard(
+                        displayName: user?.displayName ?? 'Learner',
+                        streak: streakAsync.valueOrNull?.currentStreak ?? 0,
+                        chestReady: rewards.anyChestReady,
+                        canSpin: rewards.canSpinOn(
+                          dateKey(ref.read(rewardsClockProvider)()),
+                        ),
+                        cosmetics: Character3dCosmetics.fromShopIds(
+                          avatarId: rewards.equippedAvatar,
+                          frameId: rewards.equippedFrame,
+                        ),
+                        onPlay: () => context.go(RouteNames.practice),
+                      ),
+                    ),
               // The one thing to do next (collect a reward, or the goal closest
               // to done). Left out, with its gap, until the server sends goals.
               const _ScreenPadding(child: NextStepCard()),
@@ -1612,155 +1625,345 @@ Color _subjectAccentColor(BuildContext context, int index) {
   return accents[index % accents.length];
 }
 
-class _AdminBattleSection extends ConsumerWidget {
-  const _AdminBattleSection();
+class _HomeHeroCarousel extends ConsumerStatefulWidget {
+  final Widget mascotCard;
+
+  const _HomeHeroCarousel({required this.mascotCard});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final battle = ref.watch(adminLiveBattleProvider);
-    if (battle == null) return const SizedBox.shrink();
+  ConsumerState<_HomeHeroCarousel> createState() => _HomeHeroCarouselState();
+}
 
+class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
+  final PageController _pageController = PageController();
+  int _currentPage = 0;
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final battle = ref.watch(adminLiveBattleProvider);
+
+    final cards = <Widget>[
+      widget.mascotCard,
+      _CarouselBattleCard(
+        key: const Key('dashboard-admin-battle-card'),
+        badgeText: battle?.isLiveNow == true ? 'LIVE BATTLE' : 'UPCOMING',
+        badgeColor: colors.error,
+        rightMeta: battle != null
+            ? '${battle.joinedPlayers}/${battle.maxPlayers} Joined'
+            : 'Open Room',
+        title: battle?.title ?? 'Mega Class Battle',
+        subtitle: battle != null
+            ? '${battle.subjectLabel} • ${battle.questionCount} Qs • ${battle.mode.label}'
+            : 'Accountancy • 10 Qs • MCQ Quiz',
+        subtitleColor: const Color(0xFF1D4ED8),
+        description:
+            'Join your teacher/admin room using the live battle code or QR.',
+        ctaLabel: 'Join',
+        icon: Icons.emoji_events_rounded,
+        backgroundImageAsset: 'assets/images/mega_class_battle_bg.jpg',
+        onTap: () => context.push(
+          battle != null
+              ? '${RouteNames.multiplayer}?battleId=${Uri.encodeComponent(battle.id)}'
+              : RouteNames.multiplayer,
+        ),
+      ),
+      _CarouselBattleCard(
+        key: const Key('dashboard-championship-battle-card'),
+        badgeText: 'WEEKLY EVENT',
+        badgeColor: AppColors.coinGold,
+        badgeTextColor: Colors.black,
+        rightMeta: 'Up to 100 Players',
+        title: 'Championship Battle',
+        subtitle: '50 Questions • Top Performers • Special Prizes',
+        subtitleColor: const Color(0xFFB45309),
+        description:
+            'Compete against top learners across classes for weekly podium rewards.',
+        ctaLabel: 'Enter',
+        icon: Icons.workspace_premium_rounded,
+        backgroundImageAsset: 'assets/images/championship_battle_bg.jpg',
+        onTap: () => context.push(RouteNames.multiplayer),
+      ),
+      _CarouselBattleCard(
+        key: const Key('dashboard-clan-battle-card'),
+        badgeText: 'SQUAD VS SQUAD',
+        badgeColor: colors.success,
+        rightMeta: 'Team Arena',
+        title: 'Clan Battle',
+        subtitle: 'Class & College Rivalries • Earn Clan Points',
+        subtitleColor: const Color(0xFF047857),
+        description:
+            'Team up with your squad, defend your rank, and climb the clan ladder.',
+        ctaLabel: 'Battle',
+        icon: Icons.shield_rounded,
+        backgroundImageAsset: 'assets/images/clan_battle_bg.jpg',
+        onTap: () => context.push(RouteNames.multiplayer),
+      ),
+    ];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SizedBox(
+          height: 204,
+          child: PageView.builder(
+            key: const Key('home-hero-carousel'),
+            controller: _pageController,
+            itemCount: cards.length,
+            onPageChanged: (index) => setState(() => _currentPage = index),
+            itemBuilder: (context, index) => Padding(
+              padding: AppSpacing.horizontalScreen,
+              child: cards[index],
+            ),
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            for (var i = 0; i < cards.length; i++)
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: _currentPage == i ? 20 : 7,
+                height: 7,
+                decoration: BoxDecoration(
+                  color: _currentPage == i
+                      ? colors.primary
+                      : colors.border.withValues(alpha: 0.7),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _CarouselBattleCard extends StatelessWidget {
+  final String badgeText;
+  final Color badgeColor;
+  final Color badgeTextColor;
+  final String rightMeta;
+  final String title;
+  final String subtitle;
+  final Color subtitleColor;
+  final String description;
+  final String ctaLabel;
+  final IconData icon;
+  final String backgroundImageAsset;
+  final VoidCallback onTap;
+
+  const _CarouselBattleCard({
+    super.key,
+    required this.badgeText,
+    required this.badgeColor,
+    this.badgeTextColor = Colors.white,
+    required this.rightMeta,
+    required this.title,
+    required this.subtitle,
+    required this.subtitleColor,
+    required this.description,
+    required this.ctaLabel,
+    required this.icon,
+    required this.backgroundImageAsset,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.themeColors;
     final textStyles = context.appTextStyles;
 
-    return Padding(
-      padding: const EdgeInsets.only(top: AppSpacing.md),
-      child: _ScreenPadding(
-        child: AppPressable(
-          key: const Key('dashboard-admin-battle-card'),
-          onTap: () => context.push(
-            '${RouteNames.multiplayer}?battleId=${Uri.encodeComponent(battle.id)}',
-          ),
-          child: Container(
-            padding: AppSpacing.paddingMd,
-            decoration: BoxDecoration(
-              borderRadius: AppDimensions.radiusCard,
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [colors.primary, colors.secondary],
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.28),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
+    return AppPressable(
+      onTap: onTap,
+      borderRadius: AppDimensions.radiusCard,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: AppDimensions.radiusCard,
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withValues(alpha: 0.22),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.error,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 6,
-                            height: 6,
-                            decoration: const BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: Colors.white,
-                            ),
-                          ),
-                          const SizedBox(width: 5),
-                          Text(
-                            battle.isLiveNow
-                                ? 'LIVE BATTLE'
-                                : battle.startsInLabel.toUpperCase(),
-                            style: textStyles.labelSmall.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${battle.joinedPlayers}/${battle.maxPlayers} Joined',
-                      style: textStyles.caption.copyWith(
-                        color: colors.textInverse.withValues(alpha: 0.9),
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+          ],
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: AppDimensions.radiusCard,
+          border: Border.all(
+            color: colors.primary.withValues(alpha: 0.35),
+            width: 1.2,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: AppDimensions.radiusCard,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.asset(
+                backgroundImageAsset,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                    stops: const [0.0, 0.18, 0.38, 0.58],
+                    colors: [
+                      Colors.white,
+                      Colors.white.withValues(alpha: 0.92),
+                      Colors.white.withValues(alpha: 0.45),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
                 ),
-                const SizedBox(height: AppSpacing.sm),
-                Row(
+              ),
+              Padding(
+                padding: AppSpacing.paddingMd,
+                child: Stack(
                   children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: colors.textInverse.withValues(alpha: 0.16),
-                        border: Border.all(
-                          color: AppColors.coinGold,
-                          width: 1.6,
+                    Positioned(
+                      top: 0,
+                      right: 0,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.82),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          rightMeta,
+                          style: textStyles.caption.copyWith(
+                            color: const Color(0xFF0F172A),
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
-                      child: const Icon(
-                        Icons.emoji_events_rounded,
-                        color: AppColors.coinGold,
-                        size: 26,
-                      ),
                     ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
+                    FractionallySizedBox(
+                      widthFactor: 0.62,
+                      alignment: Alignment.centerLeft,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          Text(
-                            battle.title,
-                            style: textStyles.titleMedium.copyWith(
-                              color: colors.textInverse,
-                              fontWeight: FontWeight.w900,
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            decoration: BoxDecoration(
+                              color: badgeColor,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: badgeTextColor,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  badgeText,
+                                  style: textStyles.labelSmall.copyWith(
+                                    color: badgeTextColor,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          Text(
-                            '${battle.subjectLabel} • ${battle.questionCount} Qs • ${battle.mode.label}',
-                            style: textStyles.caption.copyWith(
-                              color: colors.textInverse.withValues(alpha: 0.88),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                title,
+                                style: textStyles.titleLarge.copyWith(
+                                  color: const Color(0xFF0F172A),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: textStyles.caption.copyWith(
+                                  color: subtitleColor,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                description,
+                                style: textStyles.caption.copyWith(
+                                  color: const Color(0xFF334155),
+                                  fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md,
+                              vertical: AppSpacing.sm,
+                            ),
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [colors.primary, colors.violet],
+                              ),
+                              borderRadius: AppDimensions.radiusCircular,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  icon,
+                                  color: Colors.white,
+                                  size: 16,
+                                ),
+                                const SizedBox(width: AppSpacing.xs),
+                                Text(
+                                  ctaLabel,
+                                  style: textStyles.labelLarge.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: AppSpacing.xs),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.sm,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.coinGold,
-                        borderRadius: AppDimensions.radiusSm,
-                      ),
-                      child: Text(
-                        'Join',
-                        style: textStyles.labelLarge.copyWith(
-                          color: Colors.black,
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
