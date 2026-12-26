@@ -651,6 +651,15 @@ void main() {
       },
     );
 
+    test('waiting on a card does not rebuild the screen', () async {
+      final provider = sortItOutControllerProvider(request);
+      await container.read(provider.future);
+      var rebuilds = 0;
+      container.listen(provider, (_, _) => rebuilds++);
+      await Future<void>.delayed(const Duration(seconds: 1));
+      expect(rebuilds, 0);
+    });
+
     test(
       'timeout records option=timeout, resets combo streak, and auto-advances',
       () async {

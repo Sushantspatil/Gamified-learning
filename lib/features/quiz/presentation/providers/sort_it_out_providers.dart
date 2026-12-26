@@ -40,7 +40,6 @@ class SortItOutViewState {
   final List<SortItOutAnswer> answers;
   final int currentCombo;
   final DateTime? currentCardStartedAt;
-  final int timeRemainingMs;
   final int perQuestionTimeLimitSec;
   final bool cardResolved;
   final bool isCompleting;
@@ -56,7 +55,6 @@ class SortItOutViewState {
     this.answers = const [],
     this.currentCombo = 0,
     this.currentCardStartedAt,
-    this.timeRemainingMs = 7000,
     this.perQuestionTimeLimitSec = 7,
     this.cardResolved = false,
     this.isCompleting = false,
@@ -73,12 +71,6 @@ class SortItOutViewState {
 
   bool get isFinished => cards.isNotEmpty && currentIndex >= cards.length;
 
-  double get timerProgress {
-    final total = perQuestionTimeLimitSec * 1000;
-    if (total <= 0) return 0;
-    return (timeRemainingMs / total).clamp(0.0, 1.0);
-  }
-
   SortItOutViewState copyWith({
     String? sessionId,
     String? pairType,
@@ -87,7 +79,6 @@ class SortItOutViewState {
     List<SortItOutAnswer>? answers,
     int? currentCombo,
     DateTime? currentCardStartedAt,
-    int? timeRemainingMs,
     int? perQuestionTimeLimitSec,
     bool? cardResolved,
     bool? isCompleting,
@@ -105,7 +96,6 @@ class SortItOutViewState {
       answers: answers ?? this.answers,
       currentCombo: currentCombo ?? this.currentCombo,
       currentCardStartedAt: currentCardStartedAt ?? this.currentCardStartedAt,
-      timeRemainingMs: timeRemainingMs ?? this.timeRemainingMs,
       perQuestionTimeLimitSec:
           perQuestionTimeLimitSec ?? this.perQuestionTimeLimitSec,
       cardResolved: cardResolved ?? this.cardResolved,
@@ -241,7 +231,6 @@ class SortItOutController
       currentCombo: 0,
       currentCardStartedAt: DateTime.now(),
       perQuestionTimeLimitSec: initialLimit,
-      timeRemainingMs: initialLimit * 1000,
       cardResolved: false,
       isCompleting: false,
       completionError: null,
@@ -249,9 +238,11 @@ class SortItOutController
     );
   }
 
+  /// Watches for the card's time limit. It never publishes the time left: the
+  /// falling card shows it, and a new state would rebuild the whole screen.
   void _startTicker() {
     _tickerTimer?.cancel();
-    _tickerTimer = Timer.periodic(const Duration(milliseconds: 50), (_) {
+    _tickerTimer = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (_disposed) return;
       _tick();
     });
@@ -272,13 +263,7 @@ class SortItOutController
         .difference(current.currentCardStartedAt!)
         .inMilliseconds;
     final totalLimitMs = current.perQuestionTimeLimitSec * 1000;
-    final remainingMs = totalLimitMs - elapsedMs;
-
-    if (remainingMs <= 0) {
-      handleTimeout();
-    } else {
-      state = AsyncValue.data(current.copyWith(timeRemainingMs: remainingMs));
-    }
+    if (elapsedMs >= totalLimitMs) handleTimeout();
   }
 
   /// Called when the active card's countdown timer expires.
@@ -318,7 +303,6 @@ class SortItOutController
     state = AsyncValue.data(
       current.copyWith(
         cardResolved: true,
-        timeRemainingMs: 0,
         currentCombo: 0,
         answers: [...current.answers, answer],
         lastProvisionalFeedback: feedback,
@@ -405,7 +389,6 @@ class SortItOutController
           cardResolved: false,
           currentCardStartedAt: DateTime.now(),
           perQuestionTimeLimitSec: limitSec,
-          timeRemainingMs: limitSec * 1000,
           clearProvisionalFeedback: true,
         ),
       );
@@ -616,13 +599,7 @@ class SortItOutController
         .inMilliseconds;
     final totalLimitMs = current.perQuestionTimeLimitSec * 1000;
 
-    if (elapsedMs >= totalLimitMs) {
-      handleTimeout();
-    } else {
-      state = AsyncValue.data(
-        current.copyWith(timeRemainingMs: totalLimitMs - elapsedMs),
-      );
-    }
+    if (elapsedMs >= totalLimitMs) handleTimeout();
   }
 
   /// Explicitly abandons this session if player exits mid-game.

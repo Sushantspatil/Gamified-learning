@@ -38,6 +38,11 @@ Baseline (2026-10-29): 17 tests already fail without a live backend (`backend_e2
 - MCQ 50:50 in live games is charged by the server (`QuizRemoteDatasource.useFiftyFifty`, `McqQuestionView.onServerFiftyFifty`); Sudden Death `+5s`/Skip are charged by the server automatically (a token first, else coins).
 - Android release builds pass the AdMob app id: `-PADMOB_APP_ID=ca-app-pub-…~…` (default: Google's test app id). iOS uses the test id in `Info.plist` until an iOS release.
 
+## Update popup
+
+- `lib/features/app_update/`: `AppUpdateHost` (around `AuthenticatedShell`) suggests a newer version through Google Play in-app updates (`in_app_update`, Android only). Play decides what is available, so there is no version to maintain on the backend. "Later" pauses that version for 3 days (`AppUpdatePrompt.snooze`). Tests override `appUpdateServiceProvider`.
+- Only copies installed from Google Play find updates; try it with internal app sharing or a testing track (install a build, then publish one with a higher build number). iOS needs its own service when it is released.
+
 ## Tests
 
 - Widget/integration tests override datasources with mocks and `localStorageServiceProvider`; see `test/widget_test.dart` and `test/sudden_death_remote_datasource_test.dart` (`MockClient` + `ApiClient`).

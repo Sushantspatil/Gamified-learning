@@ -9,6 +9,10 @@ class StorageKeys {
   static const String sfxEnabled = 'settings_sfx_enabled';
   static const String musicEnabled = 'settings_music_enabled';
 
+  /// The app version the player put off with "Later", and when.
+  static const String updateSnoozedVersion = 'app_update_snoozed_version';
+  static const String updateSnoozedAt = 'app_update_snoozed_at';
+
   static String profileForUser(String userId) => 'profile_$userId';
 
   /// The last profile the server sent, kept so a failed request at launch
