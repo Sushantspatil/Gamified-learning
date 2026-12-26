@@ -574,17 +574,17 @@ void main() {
     // part of this test.)
     final page = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Your streak'),
-      200,
-      scrollable: page,
-    );
-    await tester.scrollUntilVisible(
       find.text('Complete 1 quiz today').first,
       200,
       scrollable: page,
     );
     // Shown on the goal itself and in the section header.
     expect(find.text('0 of 1'), findsWidgets);
+
+    // Streak details live behind the floating Streak medallion on the right edge.
+    await tester.tap(find.byKey(const Key('floating_streak_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('Your streak'), findsOneWidget);
   });
 
   testWidgets('Subjects opens chapter topics', (tester) async {

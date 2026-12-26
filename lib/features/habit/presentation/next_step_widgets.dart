@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/motion/app_motion.dart';
 import '../../../app/router/route_names.dart';
+import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_dimensions.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme_colors.dart';
 import '../../../app/theme/app_typography.dart';
-import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../../../shared/widgets/app_progress_bar.dart';
 import '../../daily_missions/presentation/providers/daily_mission_providers.dart';
@@ -228,85 +228,224 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
       );
     }
 
+    final badgeText = isCollect
+        ? 'REWARD READY'
+        : widget.step is AllGoalsDone
+        ? 'ALL DONE'
+        : 'DAILY QUEST';
+    final badgeColor = isCollect
+        ? colors.warning
+        : widget.step is AllGoalsDone
+        ? colors.success
+        : colors.primary;
+
     return _Reveal(
-      child: AppCard(
-        variant: AppCardVariant.tinted,
-        tintColor: view.accent,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.heading != null) ...[
-              Text(
-                widget.heading!,
-                style: styles.labelSmall.copyWith(color: colors.textSecondary),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: AppDimensions.radiusCard,
+          boxShadow: [
+            BoxShadow(
+              color: badgeColor.withValues(alpha: 0.24),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
+          ],
+        ),
+        foregroundDecoration: BoxDecoration(
+          borderRadius: AppDimensions.radiusCard,
+          border: Border.all(
+            color: AppColors.coinGold.withValues(alpha: 0.42),
+            width: 1.3,
+          ),
+        ),
+        child: ClipRRect(
+          borderRadius: AppDimensions.radiusCard,
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Image.asset(
+                  'assets/images/daily_quest_bg.jpg',
+                  fit: BoxFit.cover,
+                  alignment: Alignment.centerRight,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
               ),
-              const SizedBox(height: AppSpacing.xs),
-            ],
-            Row(
-              children: [
-                // Today's goals as a ring when there are goals; otherwise the
-                // step's own icon (for example a streak reward with no goals).
-                if (segments.isNotEmpty)
-                  DailyRing(
-                    key: const Key('daily_ring'),
-                    segments: segments,
-                    size: 60,
-                  )
-                else
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: view.accent.withValues(alpha: 0.16),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      stops: const [0.0, 0.45, 0.72, 1.0],
+                      colors: [
+                        const Color(0xFF0B1026).withValues(alpha: 0.90),
+                        const Color(0xFF0B1026).withValues(alpha: 0.68),
+                        const Color(0xFF0B1026).withValues(alpha: 0.16),
+                        Colors.transparent,
+                      ],
                     ),
-                    child: Icon(view.icon, color: view.accent, size: 24),
                   ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: FractionallySizedBox(
+                  widthFactor: 0.72,
+                  alignment: Alignment.centerLeft,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        view.title,
-                        key: const Key('next_step_title'),
-                        style: styles.titleMedium.copyWith(
-                          fontWeight: FontWeight.w800,
-                        ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: badgeColor,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 5),
+                                Text(
+                                  badgeText,
+                                  style: styles.labelSmall.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (widget.heading != null) ...[
+                            const SizedBox(width: AppSpacing.xs),
+                            Text(
+                              widget.heading!,
+                              style: styles.labelSmall.copyWith(
+                                color: Colors.white.withValues(alpha: 0.8),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        view.detail,
-                        key: const Key('next_step_detail'),
-                        style: styles.bodySmall.copyWith(
-                          color: colors.textSecondary,
-                        ),
+                      const SizedBox(height: AppSpacing.sm),
+                      Row(
+                        children: [
+                          if (segments.isNotEmpty)
+                            Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: Colors.black.withValues(alpha: 0.35),
+                              ),
+                              child: DailyRing(
+                                key: const Key('daily_ring'),
+                                segments: segments,
+                                size: 54,
+                                center: ringDone(segments) == segments.length
+                                    ? Icon(
+                                        Icons.check_rounded,
+                                        color: colors.warning,
+                                        size: 54 * 0.46,
+                                      )
+                                    : Text(
+                                        '${ringDone(segments)}/${segments.length}',
+                                        style: styles.labelLarge.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w900,
+                                          fontSize: 54 * 0.26,
+                                        ),
+                                      ),
+                              ),
+                            )
+                          else
+                            Container(
+                              width: 44,
+                              height: 44,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.coinGold.withValues(alpha: 0.16),
+                              ),
+                              child: Icon(
+                                view.icon,
+                                color: AppColors.coinGold,
+                                size: 24,
+                              ),
+                            ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  view.title,
+                                  key: const Key('next_step_title'),
+                                  style: styles.titleMedium.copyWith(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w900,
+                                    shadows: const [
+                                      Shadow(
+                                        color: Colors.black54,
+                                        blurRadius: 6,
+                                        offset: Offset(0, 1),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  view.detail,
+                                  key: const Key('next_step_detail'),
+                                  style: styles.bodySmall.copyWith(
+                                    color: AppColors.coinGold,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                       ),
+                      if (view.progress != null) ...[
+                        const SizedBox(height: AppSpacing.sm),
+                        _FillIn(
+                          value: view.progress!,
+                          color: AppColors.coinGold,
+                          label: view.detail,
+                        ),
+                      ],
+                      if (actionLabel != null) ...[
+                        const SizedBox(height: AppSpacing.ms),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: _ActionButton(
+                            key: const Key('next_step_action'),
+                            label: actionLabel,
+                            color: view.accent,
+                            busy: _collecting,
+                            compact: true,
+                            onTap: action,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-              ],
-            ),
-            if (view.progress != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              _FillIn(
-                value: view.progress!,
-                color: view.accent,
-                label: view.detail,
               ),
             ],
-            if (actionLabel != null) ...[
-              const SizedBox(height: AppSpacing.md),
-              _ActionButton(
-                key: const Key('next_step_action'),
-                label: actionLabel,
-                color: view.accent,
-                busy: _collecting,
-                onTap: action,
-              ),
-            ],
-          ],
+          ),
         ),
       ),
     );
@@ -445,6 +584,7 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final Color color;
   final bool busy;
+  final bool compact;
   final VoidCallback? onTap;
 
   const _ActionButton({
@@ -452,22 +592,29 @@ class _ActionButton extends StatelessWidget {
     required this.label,
     required this.color,
     required this.busy,
+    this.compact = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.themeColors;
     return AppPressable(
       onTap: onTap,
       borderRadius: AppDimensions.radiusCircular,
       child: Container(
-        alignment: Alignment.center,
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.lg,
-          vertical: AppSpacing.ms,
+        alignment: compact ? null : Alignment.center,
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? AppSpacing.md : AppSpacing.lg,
+          vertical: compact ? AppSpacing.sm : AppSpacing.ms,
         ),
         decoration: BoxDecoration(
-          color: color,
+          gradient: LinearGradient(
+            colors: [
+              color,
+              color == colors.primary ? colors.violet : color,
+            ],
+          ),
           borderRadius: AppDimensions.radiusCircular,
         ),
         child: busy

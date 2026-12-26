@@ -58,15 +58,22 @@ class DashboardScreen extends ConsumerWidget {
     final pathsAsync = ref.watch(learningPathsProvider);
     final rewards = ref.watch(rewardsProvider);
 
+    final canSpin = rewards.canSpinOn(
+      dateKey(ref.read(rewardsClockProvider)()),
+    );
+    final streakCount = streakAsync.valueOrNull?.currentStreak ?? 0;
+
     return ReminderHost(
       child: GameScaffold(
         body: SafeArea(
           bottom: false,
-          child: ListView(
-            // No side padding here: each block pads itself, so the subjects row
-            // can run to the screen edges.
-            padding: const EdgeInsets.only(top: AppSpacing.md, bottom: 96),
+          child: Stack(
             children: [
+              ListView(
+                // No side padding here: each block pads itself, so the subjects row
+                // can run to the screen edges.
+                padding: const EdgeInsets.only(top: AppSpacing.md, bottom: 120),
+                children: [
               _ScreenPadding(
                 child: _ProfileHeader(
                   displayName: user?.displayName ?? 'Learner',
@@ -127,15 +134,67 @@ class DashboardScreen extends ConsumerWidget {
                 child: _QuickPracticeSection(selectedPathId: selectedPathId),
               ),
               const SizedBox(height: AppSpacing.lg),
-              const _ScreenPadding(child: _RewardsSection()),
-              const SizedBox(height: AppSpacing.lg),
-              _ScreenPadding(child: _StreakSection(streakAsync: streakAsync)),
-              const SizedBox(height: AppSpacing.lg),
               // Left out when there are no goals; it carries its own gap.
               const _ScreenPadding(child: _DailyGoalSection()),
               _SubjectsSection(
                 pathsAsync: pathsAsync,
                 selectedPathId: selectedPathId,
+              ),
+            ],
+          ),
+              Positioned(
+                left: 6,
+                bottom: 8,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _FloatingHudMedallion(
+                      key: const Key('floating_shop_button'),
+                      icon: Icons.storefront_rounded,
+                      label: 'SHOP',
+                      primaryColor: const Color(0xFF8B5CF6),
+                      secondaryColor: const Color(0xFF4F46E5),
+                      onTap: () => context.push(RouteNames.shop),
+                    ),
+                    const SizedBox(height: 6),
+                    _FloatingHudMedallion(
+                      key: const Key('floating_chests_button'),
+                      icon: Icons.inventory_2_rounded,
+                      label: 'CHESTS',
+                      primaryColor: const Color(0xFFF59E0B),
+                      secondaryColor: const Color(0xFFD97706),
+                      showDot: rewards.anyChestReady,
+                      onTap: () => context.push(RouteNames.chest),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                right: 6,
+                bottom: 8,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _FloatingHudMedallion(
+                      key: const Key('floating_spin_button'),
+                      icon: Icons.casino_rounded,
+                      label: 'SPIN',
+                      primaryColor: const Color(0xFFEC4899),
+                      secondaryColor: const Color(0xFF9333EA),
+                      showDot: canSpin,
+                      onTap: () => context.push(RouteNames.spinWheel),
+                    ),
+                    const SizedBox(height: 6),
+                    _FloatingHudMedallion(
+                      key: const Key('floating_streak_button'),
+                      icon: Icons.local_fire_department_rounded,
+                      label: '${streakCount}D',
+                      primaryColor: const Color(0xFFFF6B2C),
+                      secondaryColor: const Color(0xFFDC2626),
+                      onTap: () => _showStreakSheet(context, streakAsync),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -632,48 +691,94 @@ class _ContinueLearningCard extends StatelessWidget {
   }
 }
 
-class _StreakSection extends StatelessWidget {
-  final AsyncValue<Streak> streakAsync;
+Future<void> _showStreakSheet(
+  BuildContext context,
+  AsyncValue<Streak> streakAsync,
+) {
+  final streak = streakAsync.valueOrNull ?? Streak.empty;
+  final count = streak.currentStreak;
+  final colors = context.themeColors;
 
-  const _StreakSection({required this.streakAsync});
-
-  @override
-  Widget build(BuildContext context) {
-    final streak = streakAsync.valueOrNull ?? Streak.empty;
-    final count = streak.currentStreak;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _SectionHeader(title: 'Your streak'),
-        const SizedBox(height: AppSpacing.sm),
-        AppCard(
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.md,
-          ),
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: colors.surface,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) => SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.lg,
+        ),
+        child: SingleChildScrollView(
           child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              StreakFlame(days: count),
-              const SizedBox(height: AppSpacing.md),
-              StreakWeekRow(currentStreak: count),
-              const SizedBox(height: AppSpacing.md),
-              Text(
-                count > 0
-                    ? 'Play today to keep your streak alive'
-                    : 'Play today to start your streak',
-                textAlign: TextAlign.center,
-                style: context.appTextStyles.bodyMedium.copyWith(
-                  color: context.themeColors.textSecondary,
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
                 ),
               ),
-              const StreakRewardsStrip(),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Your streak',
+                      style: sheetContext.appTextStyles.titleLarge.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(sheetContext).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              const _DailyRewardCard(),
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.md,
+                ),
+                child: Column(
+                  children: [
+                    StreakFlame(days: count),
+                    const SizedBox(height: AppSpacing.md),
+                    StreakWeekRow(currentStreak: count),
+                    const SizedBox(height: AppSpacing.md),
+                    Text(
+                      count > 0
+                          ? 'Play today to keep your streak alive'
+                          : 'Play today to start your streak',
+                      textAlign: TextAlign.center,
+                      style: sheetContext.appTextStyles.bodyMedium.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    const StreakRewardsStrip(),
+                  ],
+                ),
+              ),
             ],
           ),
         ),
-      ],
-    );
-  }
+      ),
+    ),
+  );
 }
 
 class _DailyGoalSection extends ConsumerWidget {
@@ -1281,25 +1386,6 @@ class _QuickPracticeCard extends StatelessWidget {
   }
 }
 
-/// Daily reward and the shortcuts to the spin wheel, chests and shop, under
-/// one heading.
-class _RewardsSection extends StatelessWidget {
-  const _RewardsSection();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _SectionHeader(title: 'Rewards'),
-        SizedBox(height: AppSpacing.sm),
-        _DailyRewardCard(),
-        _RewardShortcuts(),
-      ],
-    );
-  }
-}
-
 class _DailyRewardCard extends ConsumerWidget {
   const _DailyRewardCard();
 
@@ -1358,112 +1444,148 @@ class _DailyRewardCard extends ConsumerWidget {
   }
 }
 
-/// Entry points to the spin wheel, chests and shop. A small dot marks what is
-/// waiting (today's free spin, a chest ready to open).
-class _RewardShortcuts extends ConsumerWidget {
-  const _RewardShortcuts();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rewards = ref.watch(rewardsProvider);
-    final canSpin = rewards.canSpinOn(
-      dateKey(ref.read(rewardsClockProvider)()),
-    );
-    final colors = context.themeColors;
-
-    return Row(
-      children: [
-        Expanded(
-          child: _RewardShortcut(
-            icon: Icons.casino_rounded,
-            label: 'Spin',
-            color: AppColors.streakFire,
-            showDot: canSpin,
-            onTap: () => context.push(RouteNames.spinWheel),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: _RewardShortcut(
-            icon: Icons.inventory_2_rounded,
-            label: 'Chests',
-            color: colors.warning,
-            showDot: rewards.anyChestReady,
-            onTap: () => context.push(RouteNames.chest),
-          ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        Expanded(
-          child: _RewardShortcut(
-            icon: Icons.storefront_rounded,
-            label: 'Shop',
-            color: colors.primary,
-            onTap: () => context.push(RouteNames.shop),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _RewardShortcut extends StatelessWidget {
+/// Premium floating game-HUD medallion for Shop, Chests, Spin, and Streak.
+class _FloatingHudMedallion extends StatelessWidget {
   final IconData icon;
   final String label;
-  final Color color;
+  final Color primaryColor;
+  final Color secondaryColor;
   final bool showDot;
   final VoidCallback onTap;
 
-  const _RewardShortcut({
+  const _FloatingHudMedallion({
+    super.key,
     required this.icon,
     required this.label,
-    required this.color,
+    required this.primaryColor,
+    required this.secondaryColor,
     required this.onTap,
     this.showDot = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.themeColors;
+    final styles = context.appTextStyles;
+
     return AppPressable(
       onTap: onTap,
-      borderRadius: AppDimensions.radiusCard,
-      child: AppCard(
-        padding: const EdgeInsets.symmetric(
-          vertical: AppSpacing.ms,
-          horizontal: AppSpacing.sm,
-        ),
-        child: Column(
+      borderRadius: BorderRadius.circular(24),
+      child: SizedBox(
+        width: 52,
+        height: 46,
+        child: Stack(
+          alignment: Alignment.topCenter,
+          clipBehavior: Clip.none,
           children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.16),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(icon, color: color, size: 22),
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [primaryColor, secondaryColor],
                 ),
-                if (showDot)
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.72),
+                  width: 1.5,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: primaryColor.withValues(alpha: 0.45),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.35),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  // Top glossy glass highlight.
                   Positioned(
-                    top: 0,
-                    right: 0,
+                    top: 3,
+                    left: 7,
+                    right: 7,
                     child: Container(
-                      width: 11,
-                      height: 11,
+                      height: 10,
                       decoration: BoxDecoration(
-                        color: colors.error,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.surface, width: 2),
+                        borderRadius: BorderRadius.circular(999),
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Colors.white.withValues(alpha: 0.45),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-              ],
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Icon(icon, color: Colors.white, size: 20),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: AppSpacing.xs + 2),
-            Text(label, style: context.appTextStyles.labelLarge),
+            if (showDot)
+              Positioned(
+                top: -1,
+                right: 4,
+                child: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFEF4444),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white, width: 1.8),
+                    boxShadow: [
+                      BoxShadow(
+                        color: const Color(0xFFEF4444).withValues(alpha: 0.6),
+                        blurRadius: 6,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            Positioned(
+              bottom: 0,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0B1026),
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: primaryColor.withValues(alpha: 0.85),
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.4),
+                      blurRadius: 4,
+                    ),
+                  ],
+                ),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: styles.labelSmall.copyWith(
+                    color: Colors.white,
+                    fontSize: 8.5,
+                    letterSpacing: 0.4,
+                    fontWeight: FontWeight.w900,
+                    height: 1.1,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
@@ -1919,7 +2041,7 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 description,
                                 style: textStyles.caption.copyWith(
-                                  color: const Color(0xFF334155),
+                                  color: Colors.black,
                                   fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 2,
