@@ -242,8 +242,7 @@ class QuizRemoteDatasource implements QuizDatasource {
         (_backendSessionId != null && _backendSessionId!.isNotEmpty)
         ? _backendSessionId!
         : session.id;
-    _backendSessionId = null;
-    _activeTopicId = null;
+    _activeTopicId = null; // finished: never resumed as the active game
     _questionStartTime = null;
 
     if (sessionId.isEmpty || session.quizType != QuestionType.mcq) {
@@ -253,15 +252,16 @@ class QuizRemoteDatasource implements QuizDatasource {
       );
     }
 
-    final answers = List<SessionAnswerDto>.of(_pendingAnswers);
-    _pendingAnswers.clear();
     final data = await _apiClient.post(
       ApiEndpoints.quizCompleteSession,
       body: CompleteSessionRequestDto(
         session: sessionId,
-        answers: answers,
+        answers: List.of(_pendingAnswers),
       ).toJson(),
     );
+    // Cleared only now, so a failed request can be sent again with the same answers.
+    _backendSessionId = null;
+    _pendingAnswers.clear();
 
     if (data is Map<String, dynamic>) {
       final resDto = SessionCompleteResponseDto.fromJson(data);

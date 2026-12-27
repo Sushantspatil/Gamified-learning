@@ -9,6 +9,9 @@ class QuizSessionViewState {
   final int currentIndex;
   final List<QuestionAnswerRecord> records;
   final bool isSubmittingResult;
+
+  /// Set when the finished game could not be sent; `retryCompletion` sends it again.
+  final String? completionError;
   final QuizResult? result;
   final int? rewardXp;
   final int? rewardCoins;
@@ -22,6 +25,7 @@ class QuizSessionViewState {
     required this.records,
     required this.isSubmittingResult,
     required this.result,
+    this.completionError,
     this.rewardXp,
     this.rewardCoins,
     this.leveledUp = false,
@@ -34,6 +38,8 @@ class QuizSessionViewState {
     int? currentIndex,
     List<QuestionAnswerRecord>? records,
     bool? isSubmittingResult,
+    String? completionError,
+    bool clearCompletionError = false,
     QuizResult? result,
     int? rewardXp,
     int? rewardCoins,
@@ -46,6 +52,9 @@ class QuizSessionViewState {
       currentIndex: currentIndex ?? this.currentIndex,
       records: records ?? this.records,
       isSubmittingResult: isSubmittingResult ?? this.isSubmittingResult,
+      completionError: clearCompletionError
+          ? null
+          : completionError ?? this.completionError,
       result: result ?? this.result,
       rewardXp: rewardXp ?? this.rewardXp,
       rewardCoins: rewardCoins ?? this.rewardCoins,

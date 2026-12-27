@@ -141,6 +141,15 @@ class QuizScreen extends ConsumerWidget {
                 );
               }
 
+              if (session.completionError != null) {
+                return _RetryMessage(
+                  message: session.completionError!,
+                  onRetry: () => ref
+                      .read(quizControllerProvider(request).notifier)
+                      .retryCompletion(),
+                );
+              }
+
               if (session.result != null) {
                 return QuizResultView(
                   result: session.result!,
