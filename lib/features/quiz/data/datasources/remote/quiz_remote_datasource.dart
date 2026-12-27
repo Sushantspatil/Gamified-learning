@@ -45,19 +45,6 @@ class QuizRemoteDatasource implements QuizDatasource {
   String? get activePairType => _activePairType;
   int? get activeTimeLimitPerQuestionSec => _activeTimeLimitPerQuestionSec;
 
-  void clearActiveSession() {
-    _pendingAnswers.clear();
-    _backendSessionId = null;
-    _activeTopicId = null;
-    _activeGameMode = null;
-    _activeSessionQuestions = null;
-    _activeSortItOutCards = null;
-    _activeMatchBoards = null;
-    _activePairType = null;
-    _activeTimeLimitPerQuestionSec = null;
-    _questionStartTime = null;
-  }
-
   /// Creates a new server-side session in PostgreSQL.
   Future<String> createSession({
     required String topicId,

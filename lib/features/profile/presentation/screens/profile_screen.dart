@@ -17,8 +17,6 @@ import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../character3d/presentation/character_3d_view.dart';
-import '../../../cosmetics/presentation/cosmetic_color_catalog.dart';
-import '../../../cosmetics/presentation/providers/cosmetics_providers.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
 import '../../../reminders/presentation/reminder_settings_row.dart';
@@ -117,19 +115,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final streak = ref.watch(streakControllerProvider).valueOrNull;
     final rewards = ref.watch(rewardsProvider);
     final paths = ref.watch(learningPathsProvider).valueOrNull ?? const [];
-    final cosmeticsState = ref.watch(cosmeticsControllerProvider).valueOrNull;
     final colors = context.themeColors;
-
-    String? equippedColorKey;
-    if (cosmeticsState != null && cosmeticsState.equippedId != null) {
-      for (final item in cosmeticsState.catalog) {
-        if (item.id == cosmeticsState.equippedId) {
-          equippedColorKey = item.colorKey;
-          break;
-        }
-      }
-    }
-    final equippedColor = CosmeticColorCatalog.colorFor(equippedColorKey);
 
     return GameScaffold(
       appBar: AppBar(
@@ -210,7 +196,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       avatarId: rewards.equippedAvatar,
                       frameId: rewards.equippedFrame,
                     ),
-                    glowColor: equippedColor ?? colors.primary,
+                    glowColor: colors.primary,
                     celebrateTick: _celebrateTick,
                     onEdit: () => context.push(RouteNames.editProfile),
                   ),
@@ -243,26 +229,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   const SizedBox(height: AppSpacing.lg),
                   AchievementsSection(items: badges),
                   const SizedBox(height: AppSpacing.lg),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _NavTile(
-                          icon: Icons.storefront_rounded,
-                          title: 'Shop',
-                          color: colors.primary,
-                          onTap: () => context.push(RouteNames.shop),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.ms),
-                      Expanded(
-                        child: _NavTile(
-                          icon: Icons.auto_awesome,
-                          title: 'Cosmetics',
-                          color: colors.violet,
-                          onTap: () => context.push(RouteNames.cosmetics),
-                        ),
-                      ),
-                    ],
+                  _NavTile(
+                    icon: Icons.storefront_rounded,
+                    title: 'Shop',
+                    color: colors.primary,
+                    onTap: () => context.push(RouteNames.shop),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _SettingsCard(email: user.email),

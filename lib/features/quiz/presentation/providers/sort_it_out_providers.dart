@@ -69,8 +69,6 @@ class SortItOutViewState {
   SortItOutCard? get nextCard =>
       (currentIndex + 1) < cards.length ? cards[currentIndex + 1] : null;
 
-  bool get isFinished => cards.isNotEmpty && currentIndex >= cards.length;
-
   SortItOutViewState copyWith({
     String? sessionId,
     String? pairType,

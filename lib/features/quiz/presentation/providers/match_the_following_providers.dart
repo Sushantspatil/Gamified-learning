@@ -34,7 +34,6 @@ class MatchTheFollowingViewState extends Equatable {
   final MatchTheFollowingResult? result;
   final String? lastWrongAttemptLeftId;
   final String? lastWrongAttemptRightId;
-  final bool isHintVisible;
 
   const MatchTheFollowingViewState({
     required this.sessionId,
@@ -52,15 +51,12 @@ class MatchTheFollowingViewState extends Equatable {
     this.result,
     this.lastWrongAttemptLeftId,
     this.lastWrongAttemptRightId,
-    this.isHintVisible = false,
   });
 
   MatchBoard? get currentBoard =>
       boards.isNotEmpty && currentBoardIndex < boards.length
       ? boards[currentBoardIndex]
       : null;
-
-  bool get isLastBoard => currentBoardIndex >= boards.length - 1;
 
   bool get isLocked => boardResolved || isCompleting || result != null;
 
@@ -80,7 +76,6 @@ class MatchTheFollowingViewState extends Equatable {
     MatchTheFollowingResult? Function()? result,
     String? Function()? lastWrongAttemptLeftId,
     String? Function()? lastWrongAttemptRightId,
-    bool? isHintVisible,
   }) {
     return MatchTheFollowingViewState(
       sessionId: sessionId ?? this.sessionId,
@@ -106,7 +101,6 @@ class MatchTheFollowingViewState extends Equatable {
       lastWrongAttemptRightId: lastWrongAttemptRightId != null
           ? lastWrongAttemptRightId()
           : this.lastWrongAttemptRightId,
-      isHintVisible: isHintVisible ?? this.isHintVisible,
     );
   }
 
@@ -126,7 +120,6 @@ class MatchTheFollowingViewState extends Equatable {
     result,
     lastWrongAttemptLeftId,
     lastWrongAttemptRightId,
-    isHintVisible,
     remainingMs ~/ 1000,
   ];
 }
@@ -389,7 +382,6 @@ class MatchTheFollowingController
           selectedLeftId: () => null,
           lastWrongAttemptLeftId: () => null,
           lastWrongAttemptRightId: () => null,
-          isHintVisible: false,
         ),
       );
 
@@ -483,15 +475,6 @@ class MatchTheFollowingController
   /// Retries submitting the SAME batch of answers without re-creating a session.
   Future<void> retryCompletion() async {
     await completeBatch();
-  }
-
-  /// Toggles visibility of the board hint if available.
-  void toggleHint() {
-    final current = state.valueOrNull;
-    if (current == null || current.isLocked) return;
-    state = AsyncValue.data(
-      current.copyWith(isHintVisible: !current.isHintVisible),
-    );
   }
 
   /// Checks elapsed wall-clock time on application resume.

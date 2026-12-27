@@ -266,7 +266,7 @@ void main() {
     );
 
     testWidgets(
-      'QuizCelebrationOverlay plays celebration when accessibleNavigation is true',
+      'GameCelebrationOverlay plays celebration when accessibleNavigation is true',
       (tester) async {
         await tester.pumpWidget(
           MaterialApp(
@@ -276,7 +276,7 @@ void main() {
                 disableAnimations: false,
                 accessibleNavigation: true,
               ),
-              child: QuizCelebrationOverlay(child: Text('Quiz Completed!')),
+              child: GameCelebrationOverlay(child: Text('Quiz Completed!')),
             ),
           ),
         );

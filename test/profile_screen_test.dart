@@ -142,7 +142,8 @@ void main() {
           await tester.pump(const Duration(milliseconds: 100));
           expect(tester.takeException(), isNull);
         }
-        expect(find.text('Cosmetics'), findsOneWidget);
+        expect(find.text('Shop'), findsOneWidget);
+        expect(find.text('Cosmetics'), findsNothing);
         expect(find.text('Logout'), findsOneWidget);
         expect(find.text('ada@example.com'), findsOneWidget);
       });

@@ -17,6 +17,7 @@ import 'package:skillverse_app/features/character3d/presentation/character_3d_vi
 import 'package:skillverse_app/features/daily_missions/domain/entities/daily_mission.dart';
 import 'package:skillverse_app/features/daily_missions/presentation/providers/daily_mission_providers.dart';
 import 'package:skillverse_app/features/dashboard/presentation/screens/dashboard_screen.dart';
+import 'package:skillverse_app/features/leaderboard/data/datasources/leaderboard_datasource.dart';
 import 'package:skillverse_app/features/leaderboard/data/models/leaderboard_entry_model.dart';
 import 'package:skillverse_app/features/leaderboard/data/models/leaderboard_response_model.dart';
 import 'package:skillverse_app/features/leaderboard/domain/entities/leaderboard_filter.dart';
@@ -142,7 +143,7 @@ class _Goals extends DailyMissionsController {
   ];
 }
 
-class _Scores extends EmptyLeaderboardDatasource {
+class _Scores implements LeaderboardDatasource {
   @override
   Future<LeaderboardResponseModel> getLeaderboardPage({
     required LeaderboardFilter filter,
@@ -178,6 +179,23 @@ class _Scores extends EmptyLeaderboardDatasource {
       currentUserRank: 2,
     );
   }
+
+  @override
+  Future<List<LeaderboardEntryModel>> getGlobalLeaderboard({
+    required String currentUserId,
+    required String currentUserName,
+    required String currentUserAvatarId,
+    required int currentUserXp,
+  }) async => const [];
+
+  @override
+  Future<List<LeaderboardEntryModel>> getLeaderboard({
+    required LeaderboardFilter filter,
+    required String currentUserId,
+    required String currentUserName,
+    required String currentUserAvatarId,
+    required int currentUserXp,
+  }) async => const [];
 }
 
 List<Override> _overrides() => [

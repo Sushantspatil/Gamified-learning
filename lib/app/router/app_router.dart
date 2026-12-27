@@ -9,7 +9,6 @@ import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/chapters/presentation/screens/chapter_list_screen.dart';
 import '../../features/chapters/presentation/screens/topic_learning_screen.dart';
 import '../../features/chests/presentation/screens/chest_screen.dart';
-import '../../features/cosmetics/presentation/screens/cosmetics_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/leaderboard/presentation/screens/leaderboard_screen.dart';
 import '../../features/learning_paths/presentation/providers/learning_path_providers.dart';
@@ -220,10 +219,6 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.spinWheel,
         builder: (context, state) => const SpinWheelScreen(),
-      ),
-      GoRoute(
-        path: RouteNames.cosmetics,
-        builder: (context, state) => const CosmeticsScreen(),
       ),
     ],
   );

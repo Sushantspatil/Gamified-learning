@@ -29,12 +29,6 @@ class UserProfile extends Equatable {
     this.nextLevelXp = 0,
   });
 
-  static const defaultProfile = UserProfile(
-    avatarId: 'default',
-    xp: 0,
-    level: 1,
-  );
-
   UserProfile copyWith({
     String? avatarId,
     String? classLevel,

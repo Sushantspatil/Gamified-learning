@@ -12,7 +12,7 @@ dart format <changed files>                   # don't format the whole repo; it 
 flutter test                                  # or: flutter test test/<file>.dart
 ```
 
-Baseline (2026-10-29): 17 tests already fail without a live backend (`backend_e2e_live_test`, `backend_integration_test`, `live_railway_sd_test`, a few UI flows). Compare failure lists before/after a change instead of expecting all green.
+Baseline (2026-10-29): 17 tests already fail without a live backend (`backend_e2e_live_test`, `backend_integration_test`, a few UI flows). Compare failure lists before/after a change instead of expecting all green.
 
 ## Rules
 

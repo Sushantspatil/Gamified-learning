@@ -48,9 +48,6 @@ extension GameSoundX on GameSound {
   /// Relative path under assets/ for [AssetSource] playback.
   String get assetPath => 'audio/sfx/$fileName';
 
-  /// Full asset path including the root prefix.
-  String get fullAssetPath => 'assets/audio/sfx/$fileName';
-
   /// Standardized relative volume for balanced acoustic experience.
   double get defaultVolume => switch (this) {
     GameSound.buttonTap => 0.30,

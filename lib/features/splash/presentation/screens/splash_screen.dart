@@ -17,7 +17,6 @@ import '../widgets/splash_particles.dart';
 /// - Frame-driven animations using normalized 0.0 -> 1.0 progress (60/90/120 Hz safe)
 /// - Consolidated to <= 3 AnimationControllers
 /// - AppLifecycleState observer handling
-/// - Navigation double-trigger protection (_hasNavigated)
 /// - Reduced motion accessibility respect
 /// - Dark navy baseline (#060814) to prevent white flash
 /// - Purely presentational; authoritative routing is driven by RouteGuards.
@@ -45,7 +44,6 @@ class _SplashScreenState extends State<SplashScreen>
   late final Animation<double> _progressAnimation;
 
   bool _isPrecachingDone = false;
-  bool _hasNavigated = false;
 
   @override
   void initState() {
@@ -114,12 +112,6 @@ class _SplashScreenState extends State<SplashScreen>
     _ambientLoopController.dispose();
     _progressController.dispose();
     super.dispose();
-  }
-
-  /// Safe navigation hook ensuring transitions occur only once and while mounted.
-  void markNavigated() {
-    if (_hasNavigated || !mounted) return;
-    _hasNavigated = true;
   }
 
   @override

@@ -175,33 +175,3 @@ class SuddenDeathQuestionDto {
     );
   }
 }
-
-class SuddenDeathQuestionsResponseDto {
-  final String gameMode;
-  final String subject;
-  final int total;
-  final int timeLimitSec;
-  final List<SuddenDeathQuestionDto> questions;
-
-  const SuddenDeathQuestionsResponseDto({
-    required this.gameMode,
-    required this.subject,
-    required this.total,
-    required this.timeLimitSec,
-    required this.questions,
-  });
-
-  factory SuddenDeathQuestionsResponseDto.fromJson(Map<String, dynamic> json) {
-    final rawQuestions = json['questions'] as List<dynamic>? ?? [];
-    return SuddenDeathQuestionsResponseDto(
-      gameMode: json['game_mode'] as String? ?? 'sudden_death',
-      subject: json['subject'] as String? ?? '',
-      total: json['total'] as int? ?? 0,
-      timeLimitSec: json['time_limit_sec'] as int? ?? 15,
-      questions: rawQuestions
-          .whereType<Map<String, dynamic>>()
-          .map(SuddenDeathQuestionDto.fromJson)
-          .toList(),
-    );
-  }
-}

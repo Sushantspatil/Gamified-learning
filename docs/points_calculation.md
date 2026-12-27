@@ -108,15 +108,15 @@ For a backend result of five correct answers out of ten, the screen displays:
 
 ---
 
-## 6. Session Inactivity TTL (5 Minutes)
+## 6. Time Limit for a Game (30 Minutes)
 
-If a quiz session has been left idle for $> 5\text{ minutes}$ without answering or power-up activity:
+If a game is not finished within 30 minutes of its start (answering does not extend this):
 1. The backend automatically marks the session as `abandoned`.
 2. Any subsequent submission returns `HTTP 409 Conflict`:
    ```json
    {
      "success": false,
-     "message": "quiz session expired due to 5 minutes of inactivity and has been abandoned"
+     "message": "quiz session expired after 30 minutes and has been abandoned"
    }
    ```
 3. `ApiClient` translates this into `ValidationException(message, '409')`.

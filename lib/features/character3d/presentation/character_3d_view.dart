@@ -134,9 +134,6 @@ class Character3dController {
   /// A burst of sparkles above the character.
   void sparkle() => _view?._command('CharacterEmbed.sparkle()');
 
-  /// Ends a held action (sad, think) and returns to the relaxed pose.
-  void stopAction() => _view?._command('CharacterEmbed.stopAction()');
-
   void dispose() => status.dispose();
 }
 

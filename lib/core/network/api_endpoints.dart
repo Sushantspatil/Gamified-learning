@@ -12,9 +12,6 @@ class ApiEndpoints {
   static const String oauthGoogle = '/auth/google';
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
-  static const String forgotPassword = '/auth/forgot-password';
-  static const String forgotPasswordVerify = '/auth/forgot-password/verify';
-  static const String forgotPasswordReset = '/auth/forgot-password/reset';
   static const String session = '/session';
   static const String verifySession = '/verify-session';
   static const String changePasswordRequest = '/change-password-request';
@@ -41,7 +38,6 @@ class ApiEndpoints {
   static const String suddenDeathQuestion = '/quiz/sudden-death/question';
   static const String suddenDeathAnswer = '/quiz/sudden-death/answer';
   static const String suddenDeathPowerUp = '/quiz/sudden-death/power-up';
-  static const String quizHistory = '/quiz/history';
   static const String gameWs = '/ws/game';
 
   // Wallet

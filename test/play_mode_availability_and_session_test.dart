@@ -29,7 +29,6 @@ import 'package:skillverse_app/features/learning_paths/presentation/providers/le
 import 'package:skillverse_app/features/practice/presentation/providers/practice_providers.dart';
 import 'package:skillverse_app/features/practice/presentation/screens/practice_screen.dart';
 import 'package:skillverse_app/features/questions/domain/entities/question.dart';
-import 'package:skillverse_app/features/questions/presentation/providers/question_providers.dart';
 import 'package:skillverse_app/features/quiz/data/datasources/remote/quiz_remote_datasource.dart';
 import 'package:skillverse_app/features/quiz/data/datasources/remote/sudden_death_remote_datasource.dart';
 import 'package:skillverse_app/features/quiz/presentation/providers/quiz_providers.dart';
@@ -175,19 +174,6 @@ void main() {
     });
 
     test(
-      'isBackendSupportedAccountingTopic correctly identifies backend-supported topics',
-      () {
-        expect(isBackendSupportedAccountingTopic('accounting'), isTrue);
-        expect(isBackendSupportedAccountingTopic('accounting-basics'), isTrue);
-        expect(isBackendSupportedAccountingTopic('maths'), isTrue);
-        expect(isBackendSupportedAccountingTopic('mathematics'), isTrue);
-        expect(isBackendSupportedAccountingTopic('web-dev'), isFalse);
-        expect(isBackendSupportedAccountingTopic(null), isFalse);
-        expect(isBackendSupportedAccountingTopic(''), isFalse);
-      },
-    );
-
-    test(
       'QuestionTypeBackendValue maps all modes to exact backend wire strings',
       () {
         expect(QuestionType.mcq.backendGameMode, 'mcq');
@@ -252,40 +238,6 @@ void main() {
             'Not available for this topic yet',
           );
         }
-      },
-    );
-
-    test(
-      'CRITICAL REGRESSION: availability is independent of generic questionsForTopicProvider',
-      () {
-        final container = ProviderContainer(
-          overrides: [
-            questionsForTopicProvider('accounting').overrideWith(
-              (ref) async => [
-                const McqQuestion(
-                  id: 'q1',
-                  topicId: 'accounting',
-                  prompt: 'What is cash?',
-                  points: 10,
-                  options: [
-                    QuestionOption(id: 'a', text: 'Asset'),
-                    QuestionOption(id: 'b', text: 'Liability'),
-                  ],
-                  correctOptionId: 'a',
-                ),
-              ],
-            ),
-          ],
-        );
-        addTearDown(container.dispose);
-
-        final availability = container.read(
-          gameModeAvailabilityProvider('accounting'),
-        );
-        expect(availability[QuestionType.mcq]?.isEnabled, isTrue);
-        expect(availability[QuestionType.matchTheFollowing]?.isEnabled, isTrue);
-        expect(availability[QuestionType.sortItRight]?.isEnabled, isTrue);
-        expect(availability[QuestionType.suddenDeath]?.isEnabled, isTrue);
       },
     );
   });

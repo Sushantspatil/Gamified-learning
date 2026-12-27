@@ -1,4 +1,3 @@
-import 'package:skillverse_app/core/utils/level_calculator.dart';
 import 'package:skillverse_app/features/profile/data/models/user_profile_model.dart';
 import 'package:skillverse_app/features/profile/data/datasources/profile_datasource.dart';
 
@@ -116,7 +115,7 @@ class ProfileMockDatasource implements ProfileDatasource {
       profileSetupCompleted: current.profileSetupCompleted,
       tutorialCompleted: current.tutorialCompleted,
       xp: newXp,
-      level: LevelCalculator.levelForXp(newXp),
+      level: 1 + newXp ~/ 100,
     );
     _profilesByUserId[userId] = updated;
     return updated;
