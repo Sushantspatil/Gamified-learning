@@ -1,7 +1,11 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../features/authentication/presentation/providers/auth_providers.dart';
 import '../../features/authentication/presentation/screens/login_screen.dart';
 import '../../features/authentication/presentation/screens/signup_screen.dart';
+import '../../features/career/presentation/screens/career_screen.dart';
 import '../../features/splash/presentation/screens/splash_screen.dart';
 import '../../features/chapters/presentation/screens/chapter_list_screen.dart';
 import '../../features/chapters/presentation/screens/topic_learning_screen.dart';
@@ -75,6 +79,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: RouteNames.dashboard,
             builder: (context, state) => const DashboardScreen(),
+          ),
+          GoRoute(
+            path: RouteNames.career,
+            builder: (context, state) => const CareerScreen(),
           ),
           GoRoute(
             path: RouteNames.learningPath,
