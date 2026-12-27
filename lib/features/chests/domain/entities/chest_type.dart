@@ -1,1 +1,0 @@
-enum ChestType { daily, ad }

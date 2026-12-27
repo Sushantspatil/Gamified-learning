@@ -39,18 +39,6 @@ class UserProfileModel extends UserProfile {
         nextLevelXp: json['nextLevelExp'] as int? ?? 0,
       );
 
-  factory UserProfileModel.fromEntity(UserProfile profile) => UserProfileModel(
-    avatarId: profile.avatarId,
-    classLevel: profile.classLevel,
-    board: profile.board,
-    selectedSubjectIds: profile.selectedSubjectIds,
-    profileSetupCompleted: profile.profileSetupCompleted,
-    tutorialCompleted: profile.tutorialCompleted,
-    xp: profile.xp,
-    level: profile.level,
-    nextLevelXp: profile.nextLevelXp,
-  );
-
   Map<String, dynamic> toJson() => {
     'avatarId': avatarId,
     'classLevel': classLevel,

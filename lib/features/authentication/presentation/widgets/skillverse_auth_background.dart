@@ -260,158 +260,161 @@ class SkillverseAuthBackground extends StatelessWidget {
           // 1. Theme-aware base background
           DecoratedBox(decoration: BoxDecoration(color: colors.background)),
 
-          // 2. Animated gradient glow orbs
-          AnimatedBuilder(
-            animation: ambientAnimation,
-            builder: (context, _) {
-              final t = reduceMotion ? 0.5 : ambientAnimation.value;
-              final sinT = math.sin(t * 2 * math.pi);
-              final cosT = math.cos(t * 2 * math.pi);
+          // 2. Animated gradient glow orbs, on their own layer so the form in
+          // front is not redrawn with every frame of the glow.
+          RepaintBoundary(
+            child: AnimatedBuilder(
+              animation: ambientAnimation,
+              builder: (context, _) {
+                final t = reduceMotion ? 0.5 : ambientAnimation.value;
+                final sinT = math.sin(t * 2 * math.pi);
+                final cosT = math.cos(t * 2 * math.pi);
 
-              final orbMultiplier = isDark ? 1.0 : 0.65;
+                final orbMultiplier = isDark ? 1.0 : 0.65;
 
-              // Orb 1: Upper-left violet/purple glow
-              final orb1Scale = 0.95 + 0.12 * ((sinT + 1) / 2);
-              final orb1Opacity =
-                  (0.08 + 0.05 * ((cosT + 1) / 2)) * orbMultiplier;
-              final orb1Offset = Offset(-20 + 12 * cosT, -30 + 10 * sinT);
+                // Orb 1: Upper-left violet/purple glow
+                final orb1Scale = 0.95 + 0.12 * ((sinT + 1) / 2);
+                final orb1Opacity =
+                    (0.08 + 0.05 * ((cosT + 1) / 2)) * orbMultiplier;
+                final orb1Offset = Offset(-20 + 12 * cosT, -30 + 10 * sinT);
 
-              // Orb 2: Upper-right cyan/blue glow
-              final orb2Scale = 0.96 + 0.10 * ((cosT + 1) / 2);
-              final orb2Opacity =
-                  (0.07 + 0.05 * ((sinT + 1) / 2)) * orbMultiplier;
-              final orb2Offset = Offset(20 - 10 * sinT, -10 + 12 * cosT);
+                // Orb 2: Upper-right cyan/blue glow
+                final orb2Scale = 0.96 + 0.10 * ((cosT + 1) / 2);
+                final orb2Opacity =
+                    (0.07 + 0.05 * ((sinT + 1) / 2)) * orbMultiplier;
+                final orb2Offset = Offset(20 - 10 * sinT, -10 + 12 * cosT);
 
-              // Orb 3: Lower-center magenta/violet horizon glow
-              final orb3Scale = 0.98 + 0.08 * ((sinT + 1) / 2);
-              final orb3Opacity =
-                  (0.09 + 0.05 * ((cosT + 1) / 2)) * orbMultiplier;
+                // Orb 3: Lower-center magenta/violet horizon glow
+                final orb3Scale = 0.98 + 0.08 * ((sinT + 1) / 2);
+                final orb3Opacity =
+                    (0.09 + 0.05 * ((cosT + 1) / 2)) * orbMultiplier;
 
-              return Stack(
-                fit: StackFit.expand,
-                children: [
-                  // Upper-left orb
-                  Positioned(
-                    top: orb1Offset.dy,
-                    left: orb1Offset.dx,
-                    width: 320,
-                    height: 320,
-                    child: Transform.scale(
-                      scale: orb1Scale,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [
-                              colors.primary.withValues(alpha: orb1Opacity),
-                              colors.violet.withValues(
-                                alpha: orb1Opacity * 0.5,
-                              ),
-                              Colors.transparent,
-                            ],
-                            stops: const [0.0, 0.45, 1.0],
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    // Upper-left orb
+                    Positioned(
+                      top: orb1Offset.dy,
+                      left: orb1Offset.dx,
+                      width: 320,
+                      height: 320,
+                      child: Transform.scale(
+                        scale: orb1Scale,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                colors.primary.withValues(alpha: orb1Opacity),
+                                colors.violet.withValues(
+                                  alpha: orb1Opacity * 0.5,
+                                ),
+                                Colors.transparent,
+                              ],
+                              stops: const [0.0, 0.45, 1.0],
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
 
-                  // Upper-right orb
-                  Positioned(
-                    top: orb2Offset.dy,
-                    right: orb2Offset.dx,
-                    width: 300,
-                    height: 300,
-                    child: Transform.scale(
-                      scale: orb2Scale,
+                    // Upper-right orb
+                    Positioned(
+                      top: orb2Offset.dy,
+                      right: orb2Offset.dx,
+                      width: 300,
+                      height: 300,
+                      child: Transform.scale(
+                        scale: orb2Scale,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                colors.secondary.withValues(alpha: orb2Opacity),
+                                AppColors.gemCyan.withValues(
+                                  alpha: orb2Opacity * 0.4,
+                                ),
+                                Colors.transparent,
+                              ],
+                              stops: const [0.0, 0.50, 1.0],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Bottom planetary curves and glowing horizon
+                    Positioned(
+                      bottom: -140,
+                      left: -80,
+                      right: -80,
+                      height: 380,
+                      child: Transform.scale(
+                        scale: orb3Scale,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: RadialGradient(
+                              colors: [
+                                colors.primaryDark.withValues(
+                                  alpha: orb3Opacity * 1.5,
+                                ),
+                                colors.violet.withValues(alpha: orb3Opacity),
+                                Colors.transparent,
+                              ],
+                              stops: const [0.0, 0.55, 1.0],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Planetary rim edge highlights on bottom corners
+                    Positioned(
+                      bottom: -60,
+                      left: -40,
+                      width: 220,
+                      height: 220,
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              colors.secondary.withValues(alpha: orb2Opacity),
                               AppColors.gemCyan.withValues(
-                                alpha: orb2Opacity * 0.4,
+                                alpha: isDark ? 0.12 : 0.08,
                               ),
                               Colors.transparent,
                             ],
-                            stops: const [0.0, 0.50, 1.0],
+                            stops: const [0.0, 0.70],
                           ),
                         ),
                       ),
                     ),
-                  ),
-
-                  // Bottom planetary curves and glowing horizon
-                  Positioned(
-                    bottom: -140,
-                    left: -80,
-                    right: -80,
-                    height: 380,
-                    child: Transform.scale(
-                      scale: orb3Scale,
+                    Positioned(
+                      bottom: -70,
+                      right: -40,
+                      width: 240,
+                      height: 240,
                       child: Container(
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           gradient: RadialGradient(
                             colors: [
-                              colors.primaryDark.withValues(
-                                alpha: orb3Opacity * 1.5,
+                              colors.violet.withValues(
+                                alpha: isDark ? 0.12 : 0.08,
                               ),
-                              colors.violet.withValues(alpha: orb3Opacity),
                               Colors.transparent,
                             ],
-                            stops: const [0.0, 0.55, 1.0],
+                            stops: const [0.0, 0.70],
                           ),
                         ),
                       ),
                     ),
-                  ),
-
-                  // Planetary rim edge highlights on bottom corners
-                  Positioned(
-                    bottom: -60,
-                    left: -40,
-                    width: 220,
-                    height: 220,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            AppColors.gemCyan.withValues(
-                              alpha: isDark ? 0.12 : 0.08,
-                            ),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.70],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -70,
-                    right: -40,
-                    width: 240,
-                    height: 240,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: RadialGradient(
-                          colors: [
-                            colors.violet.withValues(
-                              alpha: isDark ? 0.12 : 0.08,
-                            ),
-                            Colors.transparent,
-                          ],
-                          stops: const [0.0, 0.70],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              );
-            },
+                  ],
+                );
+              },
+            ),
           ),
 
           // 3. Ambient magical particles overlay

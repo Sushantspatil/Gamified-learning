@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -23,7 +22,6 @@ import '../../../chapters/domain/entities/topic.dart';
 import '../../../chapters/presentation/providers/chapter_providers.dart';
 import '../../../daily_missions/domain/entities/daily_mission.dart';
 import '../../../daily_missions/presentation/providers/daily_mission_providers.dart';
-import '../../../daily_rewards/presentation/providers/daily_reward_providers.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../questions/domain/entities/question.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
@@ -692,7 +690,6 @@ Future<void> _showStreakSheet(
                 ],
               ),
               const SizedBox(height: AppSpacing.sm),
-              const _DailyRewardCard(),
               AppCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSpacing.md,
@@ -1330,64 +1327,6 @@ class _QuickPracticeCard extends StatelessWidget {
   }
 }
 
-class _DailyRewardCard extends ConsumerWidget {
-  const _DailyRewardCard();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final rewardAsync = ref.watch(dailyRewardControllerProvider);
-    final colors = context.themeColors;
-
-    // No reward today (or it is still loading): nothing to show.
-    final reward = rewardAsync.valueOrNull;
-    if (reward == null) return const SizedBox.shrink();
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: AppPressable(
-        onTap: reward.claimedToday
-            ? null
-            : () {
-                ref.read(dailyRewardControllerProvider.notifier).claim();
-                HapticFeedback.mediumImpact();
-              },
-        borderRadius: AppDimensions.radiusCard,
-        child: AppCard(
-          padding: AppSpacing.paddingMd,
-          variant: AppCardVariant.tinted,
-          tintColor: colors.warning,
-          child: Row(
-            children: [
-              Icon(
-                reward.claimedToday ? Icons.check_circle : Icons.card_giftcard,
-                color: reward.claimedToday ? colors.success : colors.warning,
-              ),
-              const SizedBox(width: AppSpacing.ms),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      reward.claimedToday ? 'Claimed' : '+${reward.coins}',
-                      style: context.appTextStyles.labelLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    Text(
-                      'Daily reward',
-                      style: context.appTextStyles.labelSmall,
-                    ),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right, color: colors.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// Four floating-style white rounded-square quick tiles (Shop, Chests, Free
 /// spin, Streak) matching the clean mobile-game reference style.
 class _WhiteQuickTilesRow extends ConsumerWidget {
@@ -1745,8 +1684,8 @@ class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
             : 'Open Room',
         title: battle?.title ?? 'Mega Class Battle',
         subtitle: battle != null
-            ? '${battle.subjectLabel} • ${battle.questionCount} Qs • ${battle.mode.label}'
-            : 'Accountancy • 10 Qs • MCQ Quiz',
+            ? '${battle.subjectLabel} â€¢ ${battle.questionCount} Qs â€¢ ${battle.mode.label}'
+            : 'Accountancy â€¢ 10 Qs â€¢ MCQ Quiz',
         subtitleColor: const Color(0xFF1D4ED8),
         description:
             'Join your teacher/admin room using the live battle code or QR.',
@@ -1766,7 +1705,7 @@ class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
         badgeTextColor: Colors.black,
         rightMeta: 'Up to 100 Players',
         title: 'Championship Battle',
-        subtitle: '50 Questions • Top Performers • Special Prizes',
+        subtitle: '50 Questions â€¢ Top Performers â€¢ Special Prizes',
         subtitleColor: const Color(0xFFB45309),
         description:
             'Compete against top learners across classes for weekly podium rewards.',
@@ -1781,7 +1720,7 @@ class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
         badgeColor: colors.success,
         rightMeta: 'Team Arena',
         title: 'Clan Battle',
-        subtitle: 'Class & College Rivalries • Earn Clan Points',
+        subtitle: 'Class & College Rivalries â€¢ Earn Clan Points',
         subtitleColor: const Color(0xFF047857),
         description:
             'Team up with your squad, defend your rank, and climb the clan ladder.',

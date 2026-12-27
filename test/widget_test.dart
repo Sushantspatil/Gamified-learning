@@ -14,8 +14,6 @@ import 'package:skillverse_app/shared/widgets/app_button.dart';
 import 'package:skillverse_app/features/analytics/data/analytics_service.dart';
 import 'mocks/leaderboard_mock_datasource.dart';
 import 'package:skillverse_app/features/leaderboard/presentation/providers/leaderboard_providers.dart';
-import 'mocks/cosmetics_mock_datasource.dart';
-import 'package:skillverse_app/features/cosmetics/presentation/providers/cosmetics_providers.dart';
 import 'package:skillverse_app/features/analytics/presentation/analytics_providers.dart';
 import 'mocks/daily_mission_mock_datasource.dart';
 import 'package:skillverse_app/features/daily_missions/presentation/providers/daily_mission_providers.dart';
@@ -95,10 +93,6 @@ Future<void> _pumpAppWithInitialValues(
         // The real leaderboard needs the server: use the sample players.
         leaderboardDatasourceProvider.overrideWithValue(
           LeaderboardMockDatasource(),
-        ),
-        // The real cosmetics list is still an empty placeholder, so use the sample one.
-        cosmeticsDatasourceProvider.overrideWithValue(
-          CosmeticsMockDatasource(),
         ),
         // Stand-ins so these flows never reach for the network: a sample daily
         // goal, no streak rewards, and no usage analytics.
@@ -491,49 +485,6 @@ void main() {
 
     // Today's spin is used; spinning again is blocked until it resets.
     expect(find.byKey(const Key('already_spun')), findsOneWidget);
-  });
-
-  testWidgets('a cosmetic can be purchased with coins and then equipped', (
-    tester,
-  ) async {
-    // The account already holds enough coins (the shop no longer sells coin
-    // packs), so go straight to the cosmetics.
-    await _pumpApp(tester, walletCoins: 200);
-    await _signUp(tester);
-    await _completeOnboarding(tester);
-
-    await tester.tap(find.byKey(const Key('compact_profile_header')));
-    await tester.pumpAndSettle();
-
-    await tester.ensureVisible(find.text('Cosmetics'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Cosmetics'));
-    await tester.pumpAndSettle();
-
-    final goldFrameCard = find.byKey(const ValueKey('cosmetic-frame-gold'));
-    expect(
-      find.descendant(of: goldFrameCard, matching: find.text('100 Coins')),
-      findsOneWidget,
-    );
-
-    await tester.tap(
-      find.descendant(of: goldFrameCard, matching: find.byType(FilledButton)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.descendant(of: goldFrameCard, matching: find.text('Equip')),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.descendant(of: goldFrameCard, matching: find.byType(FilledButton)),
-    );
-    await tester.pumpAndSettle();
-
-    expect(
-      find.descendant(of: goldFrameCard, matching: find.text('Equipped')),
-      findsOneWidget,
-    );
   });
 
   testWidgets('leaderboard shows global rankings and coming-soon tabs', (

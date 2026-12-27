@@ -91,7 +91,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/splash/skillverse_splash.png',
+                  'assets/images/splash/skillverse_splash_no_loader.png',
         ),
         findsNothing,
       );

@@ -3,25 +3,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
-import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../../shared/widgets/app_progress_bar.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../../shared/widgets/quit_game_dialog.dart';
-import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../questions/domain/entities/answer.dart';
 import '../../../questions/domain/entities/question.dart';
 import '../../data/datasources/remote/quiz_remote_datasource.dart';
 import '../providers/quiz_providers.dart';
 import '../providers/quiz_session_view_state.dart';
-import '../widgets/match_the_following_view.dart';
 import '../widgets/mcq_question_view.dart';
 import '../../../character/presentation/character_assets.dart';
 import '../widgets/quiz_result_view.dart';
-import '../widgets/sort_it_right_view.dart';
 import '../../../../core/audio/audio_providers.dart';
 import '../../../streaks/presentation/providers/streak_providers.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
@@ -68,7 +63,7 @@ class QuizScreen extends ConsumerWidget {
     }
 
     final colors = context.themeColors;
-    if (quizType == QuestionType.mcq) precacheCharacter(context);
+    precacheCharacter(context);
     final request = QuizSessionRequest(
       topicId: topicId,
       quizType: quizType,
@@ -95,16 +90,11 @@ class QuizScreen extends ConsumerWidget {
     );
 
     final sessionAsync = ref.watch(quizControllerProvider(request));
-    final currentQuestion = sessionAsync.valueOrNull?.currentQuestion;
-    final isMatchQuestion = currentQuestion is MatchTheFollowingQuestion;
-    final isMcqQuiz = quizType == QuestionType.mcq;
-    final isSortItOutQuiz = quizType == QuestionType.sortItRight;
-
+    final running = sessionAsync.valueOrNull;
     final inRound =
-        isMcqQuiz &&
-        sessionAsync.valueOrNull != null &&
-        sessionAsync.valueOrNull!.result == null &&
-        sessionAsync.valueOrNull!.currentQuestion != null;
+        running != null &&
+        running.result == null &&
+        running.currentQuestion != null;
 
     return PopScope(
       canPop: !inRound,
@@ -114,34 +104,12 @@ class QuizScreen extends ConsumerWidget {
         if (leave && context.mounted) Navigator.of(context).pop();
       },
       child: GameScaffold(
-        appBar: isMcqQuiz || isSortItOutQuiz || isMatchQuestion
-            ? null
-            : AppBar(
-                title: Text(quizType.label),
-                actions: const [ThemeModeMenu()],
-              ),
         body: SafeArea(
           child: sessionAsync.when(
             loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, stackTrace) => Center(
-              child: Padding(
-                padding: AppSpacing.paddingMd,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Could not load this quiz.',
-                      style: context.appTextStyles.bodyLarge,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    AppButton(
-                      label: 'Retry',
-                      onPressed: () =>
-                          ref.invalidate(quizControllerProvider(request)),
-                    ),
-                  ],
-                ),
-              ),
+            error: (error, stackTrace) => _RetryMessage(
+              message: 'Could not load this quiz.',
+              onRetry: () => ref.invalidate(quizControllerProvider(request)),
             ),
             data: (session) {
               if (session.isSubmittingResult) {
@@ -173,6 +141,15 @@ class QuizScreen extends ConsumerWidget {
                 );
               }
 
+              if (session.completionError != null) {
+                return _RetryMessage(
+                  message: session.completionError!,
+                  onRetry: () => ref
+                      .read(quizControllerProvider(request).notifier)
+                      .retryCompletion(),
+                );
+              }
+
               if (session.result != null) {
                 return QuizResultView(
                   result: session.result!,
@@ -186,7 +163,7 @@ class QuizScreen extends ConsumerWidget {
               }
 
               final question = session.currentQuestion;
-              if (question == null) {
+              if (question is! McqQuestion) {
                 return Center(
                   child: Padding(
                     padding: AppSpacing.paddingMd,
@@ -221,68 +198,26 @@ class QuizScreen extends ConsumerWidget {
                     .submitAnswer(answer);
               }
 
-              if (question is McqQuestion) {
-                final currentStreak = session.records
-                    .where((record) => record.evaluation.isCorrect)
-                    .length;
-                final appStreak =
-                    ref
-                        .watch(streakControllerProvider)
-                        .valueOrNull
-                        ?.currentStreak ??
-                    0;
-                final wallet = ref.watch(walletControllerProvider).valueOrNull;
-                final bestStreak = appStreak > currentStreak
-                    ? appStreak
-                    : currentStreak;
+              final currentStreak = session.records
+                  .where((record) => record.evaluation.isCorrect)
+                  .length;
+              final appStreak =
+                  ref
+                      .watch(streakControllerProvider)
+                      .valueOrNull
+                      ?.currentStreak ??
+                  0;
+              final wallet = ref.watch(walletControllerProvider).valueOrNull;
+              final bestStreak = appStreak > currentStreak
+                  ? appStreak
+                  : currentStreak;
 
-                return Padding(
-                  padding: AppSpacing.paddingMd,
-                  child: McqQuestionView(
-                    // One stable key: the same view (and its 3D character) serves every
-                    // question of the game; it resets itself when the question changes.
-                    key: const ValueKey('mcq-question-view'),
-                    question: question,
-                    currentIndex: session.currentIndex,
-                    totalQuestions: session.questions.length,
-                    currentStreak: bestStreak,
-                    coins: wallet?.coins ?? 0,
-                    energy: wallet?.gems ?? 0,
-                    onExit: () => Navigator.of(context).maybePop(),
-                    onSubmit: handleAnswer,
-                    onServerFiftyFifty: _serverFiftyFifty(ref),
-                  ),
-                );
-              }
-
-              if (question is MatchTheFollowingQuestion) {
-                return MatchTheFollowingView(
-                  key: ValueKey(question.id),
-                  question: question,
-                  currentIndex: session.currentIndex,
-                  totalQuestions: session.questions.length,
-                  onSubmit: handleAnswer,
-                  onExit: () => Navigator.of(context).maybePop(),
-                );
-              }
-
-              if (question is SortItRightQuestion) {
-                final currentStreak = session.records
-                    .where((record) => record.evaluation.isCorrect)
-                    .length;
-                final appStreak =
-                    ref
-                        .watch(streakControllerProvider)
-                        .valueOrNull
-                        ?.currentStreak ??
-                    0;
-                final wallet = ref.watch(walletControllerProvider).valueOrNull;
-                final bestStreak = appStreak > currentStreak
-                    ? appStreak
-                    : currentStreak;
-
-                return SortItRightView(
-                  key: ValueKey(question.id),
+              return Padding(
+                padding: AppSpacing.paddingMd,
+                child: McqQuestionView(
+                  // One stable key: the same view (and its 3D character) serves every
+                  // question of the game; it resets itself when the question changes.
+                  key: const ValueKey('mcq-question-view'),
                   question: question,
                   currentIndex: session.currentIndex,
                   totalQuestions: session.questions.length,
@@ -291,36 +226,7 @@ class QuizScreen extends ConsumerWidget {
                   energy: wallet?.gems ?? 0,
                   onExit: () => Navigator.of(context).maybePop(),
                   onSubmit: handleAnswer,
-                );
-              }
-
-              return Padding(
-                padding: AppSpacing.paddingMd,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _QuizProgressHeader(
-                      currentIndex: session.currentIndex,
-                      totalQuestions: session.questions.length,
-                    ),
-                    const SizedBox(height: AppSpacing.md),
-                    Expanded(
-                      child: switch (question) {
-                        McqQuestion() => throw StateError(
-                          'MCQ questions render above.',
-                        ),
-                        SortItRightQuestion() => throw StateError(
-                          'Sort It Out questions render above.',
-                        ),
-                        SuddenDeathQuestion() => throw StateError(
-                          'Sudden Death questions render above.',
-                        ),
-                        MatchTheFollowingQuestion() => throw StateError(
-                          'Match questions render above.',
-                        ),
-                      },
-                    ),
-                  ],
+                  onServerFiftyFifty: _serverFiftyFifty(ref),
                 ),
               );
             },
@@ -331,63 +237,27 @@ class QuizScreen extends ConsumerWidget {
   }
 }
 
-class _QuizProgressHeader extends StatelessWidget {
-  final int currentIndex;
-  final int totalQuestions;
+class _RetryMessage extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
 
-  const _QuizProgressHeader({
-    required this.currentIndex,
-    required this.totalQuestions,
-  });
+  const _RetryMessage({required this.message, required this.onRetry});
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final progress = totalQuestions == 0
-        ? 0.0
-        : (currentIndex + 1) / totalQuestions;
-
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.cardBackground,
-        borderRadius: AppDimensions.radiusCard,
-        border: Border.all(color: colors.border),
-      ),
+    return Center(
       child: Padding(
         padding: AppSpacing.paddingMd,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: colors.primary.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    Icons.sports_esports_rounded,
-                    color: colors.primary,
-                    size: 18,
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Expanded(
-                  child: Text(
-                    'Question ${currentIndex + 1} of $totalQuestions',
-                    style: context.appTextStyles.labelLarge,
-                  ),
-                ),
-              ],
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: context.appTextStyles.bodyLarge,
             ),
-            const SizedBox(height: AppSpacing.sm),
-            AppProgressBar(
-              value: progress,
-              height: 7,
-              semanticLabel: 'Quiz progress',
-            ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(label: 'Retry', onPressed: onRetry),
           ],
         ),
       ),

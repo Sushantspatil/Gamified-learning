@@ -14,6 +14,7 @@ import '../../data/datasources/quiz_datasource.dart';
 import '../../data/datasources/remote/quiz_remote_datasource.dart';
 import '../../data/repositories/quiz_repository_impl.dart';
 import '../../domain/entities/question_answer_record.dart';
+import '../../domain/entities/quiz_result.dart';
 import '../../domain/entities/quiz_session.dart';
 import '../../domain/repositories/quiz_repository.dart';
 import 'quiz_session_view_state.dart';
@@ -71,11 +72,13 @@ class QuizController
   late String _sessionId;
   late QuizSessionRequest _request;
   late DateTime _startedAt;
+  QuizSession? _finishedSession;
   bool _isEvaluating = false;
 
   @override
   Future<QuizSessionViewState> build(QuizSessionRequest request) async {
     _isEvaluating = false;
+    _finishedSession = null;
     _request = request;
     _startedAt = DateTime.now();
     _sessionId =
@@ -198,7 +201,7 @@ class QuizController
         );
       }
 
-      final session = QuizSession(
+      _finishedSession = QuizSession(
         id: _sessionId,
         userId: ref.read(authControllerProvider).valueOrNull?.id,
         subjectId: _request.subjectId,
@@ -212,36 +215,79 @@ class QuizController
         completedAt: DateTime.now(),
       );
 
-      final result = await repository.submitSession(session);
-
-      if (ref.read(quizDatasourceProvider) is QuizRemoteDatasource) {
-        ref.invalidate(profileControllerProvider);
-        ref.invalidate(walletControllerProvider);
-        ref.invalidate(dailyMissionsControllerProvider);
-      }
-
-      state = AsyncValue.data(
-        current.copyWith(
-          records: evaluatedRecords,
-          currentIndex: nextIndex,
-          isSubmittingResult: false,
-          result: result,
-          rewardXp: result.xpAwarded,
-          rewardCoins: result.coinsAwarded,
-          leveledUp: result.didLevelUp,
-        ),
+      await _completeSession(
+        current.copyWith(records: evaluatedRecords, currentIndex: nextIndex),
       );
-
-      // Chest Box: one completed attempt counts once (keyed by session id).
-      // Rewards bookkeeping must never affect the quiz result.
-      try {
-        ref.read(rewardsProvider.notifier).recordQuizCompleted(_sessionId);
-      } catch (_) {}
     } catch (error, stackTrace) {
       state = AsyncValue.error(error, stackTrace);
     } finally {
       _isEvaluating = false;
     }
+  }
+
+  /// Sends the same finished game again after a `completionError`.
+  Future<void> retryCompletion() async {
+    final current = state.valueOrNull;
+    if (current?.completionError == null || _isEvaluating) return;
+
+    _isEvaluating = true;
+    try {
+      await _completeSession(current!);
+    } catch (error, stackTrace) {
+      state = AsyncValue.error(error, stackTrace);
+    } finally {
+      _isEvaluating = false;
+    }
+  }
+
+  /// Sends the finished game and shows its result. If the server cannot be
+  /// reached, the game is kept so [retryCompletion] can send it again.
+  Future<void> _completeSession(QuizSessionViewState finished) async {
+    state = AsyncValue.data(
+      finished.copyWith(isSubmittingResult: true, clearCompletionError: true),
+    );
+
+    final QuizResult result;
+    try {
+      result = await ref
+          .read(quizRepositoryProvider)
+          .submitSession(_finishedSession!);
+    } on AppException catch (error) {
+      // Other errors mean the server refused the game (it expired or was already
+      // counted): sending it again cannot help.
+      if (error is! NetworkException && error is! ServerException) rethrow;
+      state = AsyncValue.data(
+        finished.copyWith(
+          isSubmittingResult: false,
+          completionError:
+              "Couldn't submit your results. Check your connection and retry.",
+        ),
+      );
+      return;
+    }
+
+    if (ref.read(quizDatasourceProvider) is QuizRemoteDatasource) {
+      ref.invalidate(profileControllerProvider);
+      ref.invalidate(walletControllerProvider);
+      ref.invalidate(dailyMissionsControllerProvider);
+    }
+
+    state = AsyncValue.data(
+      finished.copyWith(
+        isSubmittingResult: false,
+        clearCompletionError: true,
+        result: result,
+        rewardXp: result.xpAwarded,
+        rewardCoins: result.coinsAwarded,
+        leveledUp: result.didLevelUp,
+      ),
+    );
+
+    // Chest Box: one completed attempt counts once (keyed by session id).
+    // Rewards bookkeeping must never affect the quiz result.
+    try {
+      ref.read(rewardsProvider.notifier).recordQuizCompleted(_sessionId);
+    } catch (_) {}
   }
 }
 

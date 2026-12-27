@@ -39,27 +39,6 @@ class SignupRequestDto {
   };
 }
 
-class AuthTokensDto {
-  final String accessToken;
-  final String refreshToken;
-  final String tokenType;
-  final int expiresIn;
-
-  const AuthTokensDto({
-    required this.accessToken,
-    required this.refreshToken,
-    this.tokenType = 'Bearer',
-    this.expiresIn = 2592000,
-  });
-
-  factory AuthTokensDto.fromJson(Map<String, dynamic> json) => AuthTokensDto(
-    accessToken: json['accessToken'] as String? ?? '',
-    refreshToken: json['refreshToken'] as String? ?? '',
-    tokenType: json['tokenType'] as String? ?? 'Bearer',
-    expiresIn: json['expiresIn'] as int? ?? 2592000,
-  );
-}
-
 class AuthClientDto {
   final String id;
   final String email;

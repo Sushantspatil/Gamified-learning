@@ -1,10 +1,8 @@
 import '../models/spin_result_model.dart';
 import '../models/spin_wheel_segment_model.dart';
 
-/// Implemented today by [SpinWheelMockDatasource]. Swap for a
-/// Cloud-Function-backed implementation once spin results must be
-/// server-authoritative (Step 10) — the outcome is decided only here,
-/// never in the UI.
+/// Implemented by [SpinWheelRemoteDatasource]: the server picks and pays the
+/// prize, never the UI. The spin wheel screen does not use it yet.
 abstract class SpinWheelDatasource {
   Future<List<SpinWheelSegmentModel>> getSegments();
 

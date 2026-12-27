@@ -5,8 +5,6 @@ import '../../../../core/network/network_providers.dart';
 import '../../../questions/domain/entities/question.dart';
 import '../../data/datasources/leaderboard_datasource.dart';
 import '../../data/datasources/remote/leaderboard_remote_datasource.dart';
-import '../../data/models/leaderboard_entry_model.dart';
-import '../../data/models/leaderboard_response_model.dart';
 import '../../data/repositories/leaderboard_repository_impl.dart';
 import '../../domain/entities/leaderboard_entry.dart';
 import '../../domain/entities/leaderboard_filter.dart';
@@ -17,46 +15,6 @@ final leaderboardDatasourceProvider = Provider<LeaderboardDatasource>((ref) {
   final apiClient = ref.watch(apiClientProvider);
   return LeaderboardRemoteDatasource(apiClient);
 });
-
-class EmptyLeaderboardDatasource implements LeaderboardDatasource {
-  const EmptyLeaderboardDatasource();
-
-  @override
-  Future<LeaderboardResponseModel> getLeaderboardPage({
-    required LeaderboardFilter filter,
-    int page = 1,
-    int pageSize = 50,
-  }) async {
-    return LeaderboardResponseModel(
-      items: const [],
-      page: page,
-      pageSize: pageSize,
-      totalCount: 0,
-      hasMore: false,
-    );
-  }
-
-  @override
-  Future<List<LeaderboardEntryModel>> getGlobalLeaderboard({
-    required String currentUserId,
-    required String currentUserName,
-    required String currentUserAvatarId,
-    required int currentUserXp,
-  }) async {
-    return const [];
-  }
-
-  @override
-  Future<List<LeaderboardEntryModel>> getLeaderboard({
-    required LeaderboardFilter filter,
-    required String currentUserId,
-    required String currentUserName,
-    required String currentUserAvatarId,
-    required int currentUserXp,
-  }) async {
-    return const [];
-  }
-}
 
 final leaderboardRepositoryProvider = Provider<LeaderboardRepository>((ref) {
   return LeaderboardRepositoryImpl(ref.watch(leaderboardDatasourceProvider));
@@ -217,15 +175,3 @@ final filteredLeaderboardProvider =
     AsyncNotifierProvider<FilteredLeaderboardNotifier, LeaderboardState>(
       FilteredLeaderboardNotifier.new,
     );
-
-final globalLeaderboardProvider = FutureProvider<List<LeaderboardEntry>>((
-  ref,
-) async {
-  final repository = ref.watch(leaderboardRepositoryProvider);
-  final page = await repository.getLeaderboardPage(
-    filter: const LeaderboardFilter(),
-    page: 1,
-    pageSize: 50,
-  );
-  return page.items;
-});

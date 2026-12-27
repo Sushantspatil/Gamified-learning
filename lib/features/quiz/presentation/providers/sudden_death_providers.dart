@@ -207,6 +207,11 @@ class SuddenDeathController
   int _connectionGeneration = 0;
   bool _disposed = false;
 
+  /// Sessions this controller has already joined. The notifier outlives a
+  /// rebuild, so "Play again" and "Retry" use this to start a new session
+  /// instead of rejoining one the backend has already finished.
+  final Set<String> _joinedSessionIds = {};
+
   static const _reconnectDelays = <Duration>[
     Duration.zero,
     Duration(seconds: 1),
@@ -246,6 +251,9 @@ class SuddenDeathController
     _addTimeRequestTimer = null;
     _answerRequestTimer?.cancel();
     _answerRequestTimer = null;
+    // retry() calls build() directly, without onDispose running first.
+    unawaited(_eventsSub?.cancel());
+    _eventsSub = null;
     _firstQuestionCompleter = Completer<WsQuestionPayload>();
     _resyncQuestionCompleter = null;
     _reconnectTask = null;
@@ -289,18 +297,24 @@ class SuddenDeathController
 
     try {
       final String sessionId;
-      if (request.sessionId != null && request.sessionId!.isNotEmpty) {
-        sessionId = request.sessionId!;
+      final requestedId = request.sessionId;
+      final activeId = ds.activeSessionId;
+      if (requestedId != null &&
+          requestedId.isNotEmpty &&
+          !_joinedSessionIds.contains(requestedId)) {
+        sessionId = requestedId;
         ds.activeSessionId = sessionId;
-      } else if (ds.activeSessionId != null &&
-          ds.activeTopicId == request.topicId) {
-        sessionId = ds.activeSessionId!;
+      } else if (activeId != null &&
+          ds.activeTopicId == request.topicId &&
+          !_joinedSessionIds.contains(activeId)) {
+        sessionId = activeId;
       } else {
         sessionId = await ds.createSession(
           topicId: request.topicId,
           questionCount: 10,
         );
       }
+      _joinedSessionIds.add(sessionId);
       _debugLog('session created/reused: ${_maskedSessionId(sessionId)}');
 
       // Subscribe before connecting because AttachPlayer immediately emits the
@@ -1103,10 +1117,13 @@ class SuddenDeathController
     }
   }
 
-  /// Retry session creation and game start.
+  /// Starts a new run: "Retry" after an error, or "Play again" after a result.
   Future<void> retry() async {
+    if (state.isLoading) return;
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => build(arg));
+    final next = await AsyncValue.guard(() => build(arg));
+    if (_disposed) return;
+    state = next;
   }
 }
 

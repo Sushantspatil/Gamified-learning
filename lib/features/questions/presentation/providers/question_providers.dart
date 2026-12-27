@@ -16,13 +16,6 @@ final questionRepositoryProvider = Provider<QuestionRepository>((ref) {
   return QuestionRepositoryImpl(ref.watch(questionDatasourceProvider));
 });
 
-final questionsForTopicProvider =
-    AutoDisposeFutureProvider.family<List<Question>, String>((ref, topicId) {
-      return ref
-          .watch(questionRepositoryProvider)
-          .getQuestionsForTopic(topicId);
-    });
-
 class QuestionsForTopicAndTypeRequest {
   final String topicId;
   final QuestionType questionType;

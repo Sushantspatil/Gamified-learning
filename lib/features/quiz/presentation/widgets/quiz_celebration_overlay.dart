@@ -48,9 +48,6 @@ class GameCelebrationOverlay extends StatefulWidget {
   State<GameCelebrationOverlay> createState() => _GameCelebrationOverlayState();
 }
 
-/// 100% backward-compatible alias for existing imports.
-typedef QuizCelebrationOverlay = GameCelebrationOverlay;
-
 class _GameCelebrationOverlayState extends State<GameCelebrationOverlay>
     with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _controller;

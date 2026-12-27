@@ -152,14 +152,16 @@ void main() {
       await storage.setString(StorageKeys.authToken, 'token');
       socket = _FakeSuddenDeathSocketClient();
       const config = ApiConfig(baseUrl: 'http://localhost:8080/api/v1');
+      var createdSessions = 0;
       final httpClient = MockClient((request) async {
         if (request.url.path.contains('/quiz/sessions/create')) {
+          createdSessions++;
           return http.Response(
             jsonEncode({
               'code': 200,
               'message': 'Session created',
               'data': {
-                'session': 'session-1',
+                'session': 'session-$createdSessions',
                 'topic': 'accounting',
                 'total_questions': 10,
                 'questions': <Object>[],
@@ -963,5 +965,78 @@ void main() {
         subscription.close();
       },
     );
+
+    group('starting again with a precreated sessionId', () {
+      const precreated = QuizSessionRequest(
+        topicId: 'accounting',
+        sessionId: 'precreated-sess-xyz',
+        quizType: QuestionType.suddenDeath,
+      );
+      final provider = suddenDeathControllerProvider(precreated);
+
+      test('play again creates a new session every time', () async {
+        final subscription = container.listen(provider, (_, _) {});
+        await container.read(provider.future);
+
+        for (final expected in ['session-1', 'session-2']) {
+          await emit(
+            const WsGameOverEvent(
+              WsGameOverPayload(
+                finalScore: 0,
+                totalQuestions: 10,
+                correctCount: 0,
+                coinsEarned: 0,
+                xpEarned: 0,
+                gemsEarned: 0,
+                newLevel: 1,
+                didLevelUp: false,
+                gameMode: 'sudden_death',
+                endReason: 'wrong_answer',
+                endedEarly: true,
+              ),
+            ),
+          );
+          expect(
+            container.read(provider).requireValue.status,
+            SuddenDeathStatus.gameOver,
+          );
+
+          final controller = container.read(provider.notifier);
+          // A double tap must not start two sessions.
+          await Future.wait([controller.retry(), controller.retry()]);
+
+          final state = container.read(provider).requireValue;
+          expect(state.status, SuddenDeathStatus.questionActive);
+          expect(state.result, isNull);
+          expect(state.sessionId, expected);
+          expect(socket.sentMessages.last.data['session'], expected);
+        }
+        subscription.close();
+      });
+
+      test('retry after session_not_active creates a new session', () async {
+        final subscription = container.listen(provider, (_, _) {});
+        await container.read(provider.future);
+        await emit(
+          const WsErrorEvent(
+            WsErrorPayload(
+              code: 'session_not_active',
+              message: 'session has finished or been abandoned',
+            ),
+          ),
+        );
+        expect(
+          container.read(provider).requireValue.status,
+          SuddenDeathStatus.error,
+        );
+
+        await container.read(provider.notifier).retry();
+
+        final state = container.read(provider).requireValue;
+        expect(state.status, SuddenDeathStatus.questionActive);
+        expect(state.sessionId, 'session-1');
+        subscription.close();
+      });
+    });
   });
 }

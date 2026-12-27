@@ -21,4 +21,4 @@ samples, guidance on mobile development, and a full API reference.
 ## 📚 Documentation
 
 - [Points & Scoring Integration Guide](docs/points_calculation.md): Details the `CalculatePoints` algorithm, dynamic question velocity tracking, score ratio synchronization, and UI components.
-- [Backend API Inventory](docs/backend_api_inventory.md): Exact route maps, DTO contracts, and zero-fallback network architecture.
+- [Backend API Inventory](docs/backend_api_inventory.md): Which server routes the app uses, which it does not, and which features still need server work.

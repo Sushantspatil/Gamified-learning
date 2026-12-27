@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../features/app_update/presentation/app_update_host.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_elevation.dart';
 import '../theme/app_spacing.dart';
@@ -15,9 +16,11 @@ class AuthenticatedShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: child,
-      bottomNavigationBar: const _AuthenticatedBottomNavigation(),
+    return AppUpdateHost(
+      child: Scaffold(
+        body: child,
+        bottomNavigationBar: const _AuthenticatedBottomNavigation(),
+      ),
     );
   }
 }

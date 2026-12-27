@@ -42,12 +42,6 @@ class SuddenDeathRemoteDatasource {
   Stream<WsServerEvent> get events => _socketClient.events;
   bool get isConnected => _socketClient.isConnected;
 
-  void clearActiveSession() {
-    activeSessionId = null;
-    _activeTopicId = null;
-    _activeSessionQuestions = null;
-  }
-
   /// Creates a live quiz session on the Go backend in PostgreSQL and preloads
   /// all questions, options, and correct answers from the database.
   Future<String> createSession({
@@ -159,22 +153,6 @@ class SuddenDeathRemoteDatasource {
     return null;
   }
 
-  /// Finalizes the session on the backend, updating the wallet ledger and profile.
-  Future<SessionCompleteResponseDto?> completeSession({
-    required String sessionId,
-  }) async {
-    try {
-      final response = await _apiClient.post(
-        ApiEndpoints.quizCompleteSession,
-        body: {'session': sessionId},
-      );
-      if (response is Map<String, dynamic>) {
-        return SessionCompleteResponseDto.fromJson(response);
-      }
-    } catch (_) {}
-    return null;
-  }
-
   /// Binds the live game client to [sessionId]; the first question arrives after [joinGame].
   Future<void> connect({
     required String sessionId,
@@ -263,9 +241,8 @@ class SuddenDeathRemoteDatasource {
   /// Marks an unfinished session as abandoned on the backend.
   ///
   /// Called when the player leaves a run before `game_over`. Without this the
-  /// session would stay `in_progress` until the server's 5-minute inactivity
-  /// sweeper collects it, which also means a later session create cannot use
-  /// the topic slot.
+  /// session would stay `in_progress` until the server's 30-minute limit ends
+  /// it, which also means a later session create cannot use the topic slot.
   ///
   /// Safe to call when the run already finished: the backend answers `409`,
   /// which is treated as success here because the session is already closed.

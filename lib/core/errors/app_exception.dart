@@ -13,10 +13,6 @@ class ServerException extends AppException {
   const ServerException(super.message, [super.code]);
 }
 
-class CacheException extends AppException {
-  const CacheException(super.message, [super.code]);
-}
-
 class NetworkException extends AppException {
   const NetworkException([
     super.message = 'No internet connection',
