@@ -21,7 +21,5 @@ class AppDimensions {
 
   static const double buttonHeight = 52.0;
   static const double inputFieldHeight = 54.0;
-  static const double avatarSizeSm = 36.0;
   static const double avatarSizeMd = 48.0;
-  static const double avatarSizeLg = 80.0;
 }
