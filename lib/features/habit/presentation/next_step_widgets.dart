@@ -228,6 +228,7 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
       );
     }
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final badgeText = isCollect
         ? 'REWARD READY'
         : widget.step is AllGoalsDone
@@ -238,6 +239,7 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
         : widget.step is AllGoalsDone
         ? colors.success
         : colors.primary;
+    final detailColor = isDark ? AppColors.coinGold : const Color(0xFFB45309);
 
     return _Reveal(
       child: Container(
@@ -279,12 +281,19 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                       begin: Alignment.centerLeft,
                       end: Alignment.centerRight,
                       stops: const [0.0, 0.45, 0.72, 1.0],
-                      colors: [
-                        const Color(0xFF0B1026).withValues(alpha: 0.90),
-                        const Color(0xFF0B1026).withValues(alpha: 0.68),
-                        const Color(0xFF0B1026).withValues(alpha: 0.16),
-                        Colors.transparent,
-                      ],
+                      colors: isDark
+                          ? [
+                              const Color(0xFF0B1026).withValues(alpha: 0.90),
+                              const Color(0xFF0B1026).withValues(alpha: 0.68),
+                              const Color(0xFF0B1026).withValues(alpha: 0.16),
+                              Colors.transparent,
+                            ]
+                          : [
+                              Colors.white.withValues(alpha: 0.97),
+                              const Color(0xFFF3F0FF).withValues(alpha: 0.90),
+                              const Color(0xFFF3F0FF).withValues(alpha: 0.35),
+                              Colors.transparent,
+                            ],
                     ),
                   ),
                 ),
@@ -353,7 +362,9 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                             Container(
                               decoration: BoxDecoration(
                                 shape: BoxShape.circle,
-                                color: Colors.black.withValues(alpha: 0.35),
+                                color: isDark
+                                    ? Colors.black.withValues(alpha: 0.35)
+                                    : colors.surface,
                               ),
                               child: DailyRing(
                                 key: const Key('daily_ring'),
@@ -362,13 +373,17 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                                 center: ringDone(segments) == segments.length
                                     ? Icon(
                                         Icons.check_rounded,
-                                        color: colors.warning,
+                                        color: isDark
+                                            ? colors.warning
+                                            : detailColor,
                                         size: 62 * 0.46,
                                       )
                                     : Text(
                                         '${ringDone(segments)}/${segments.length}',
                                         style: styles.labelLarge.copyWith(
-                                          color: Colors.white,
+                                          color: isDark
+                                              ? Colors.white
+                                              : const Color(0xFF0F172A),
                                           fontWeight: FontWeight.w900,
                                           fontSize: 62 * 0.26,
                                         ),
@@ -398,15 +413,19 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                                   view.title,
                                   key: const Key('next_step_title'),
                                   style: styles.titleMedium.copyWith(
-                                    color: Colors.white,
+                                    color: isDark
+                                        ? Colors.white
+                                        : const Color(0xFF0F172A),
                                     fontWeight: FontWeight.w900,
-                                    shadows: const [
-                                      Shadow(
-                                        color: Colors.black54,
-                                        blurRadius: 6,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
+                                    shadows: isDark
+                                        ? const [
+                                            Shadow(
+                                              color: Colors.black54,
+                                              blurRadius: 6,
+                                              offset: Offset(0, 1),
+                                            ),
+                                          ]
+                                        : null,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
@@ -414,7 +433,7 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                                   view.detail,
                                   key: const Key('next_step_detail'),
                                   style: styles.bodySmall.copyWith(
-                                    color: AppColors.coinGold,
+                                    color: detailColor,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
