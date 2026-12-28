@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -661,19 +661,16 @@ class _DailyGoalSection extends ConsumerWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            Flexible(
-                              child: Text(
-                                footerText,
-                                textAlign: TextAlign.center,
-                                style: context.appTextStyles.labelLarge
-                                    .copyWith(
-                                      color: allCollected
-                                          ? colors.success
-                                          : readyToCollect > 0
-                                          ? AppColors.coinGold
-                                          : colors.primary,
-                                      fontWeight: FontWeight.w800,
-                                    ),
+                            Text(
+                              footerText,
+                              textAlign: TextAlign.center,
+                              style: context.appTextStyles.labelLarge.copyWith(
+                                color: allCollected
+                                    ? colors.success
+                                    : readyToCollect > 0
+                                    ? AppColors.coinGold
+                                    : colors.primary,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
                             if (readyToCollect == 0 && !allCollected) ...[
