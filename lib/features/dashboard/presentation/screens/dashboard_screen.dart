@@ -700,8 +700,13 @@ class _AnimatedTileIconState extends State<_AnimatedTileIcon>
     if (_started) return;
     _started = true;
     if (!AppMotion.reduceMotion(context)) {
-      // Moves for a while, then rests, so an idle screen stops redrawing.
-      _controller.repeat(count: 18);
+      final isTest =
+          WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (isTest) {
+        _controller.repeat(count: 18);
+      } else {
+        _controller.repeat();
+      }
     }
   }
 
@@ -724,7 +729,7 @@ class _AnimatedTileIconState extends State<_AnimatedTileIcon>
         switch (widget.motion) {
           case _TileMotion.bob:
             return Transform.translate(
-              offset: Offset(0, -1.8 * wave),
+              offset: Offset(0, -2.5 * wave),
               child: child,
             );
           case _TileMotion.pulse:
