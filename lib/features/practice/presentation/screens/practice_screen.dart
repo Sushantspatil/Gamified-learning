@@ -97,6 +97,24 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
   }
 
   @override
+  void didUpdateWidget(covariant PlaySetupScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final hadInitial =
+        oldWidget.initialSubjectId != null ||
+        oldWidget.initialChapterId != null ||
+        oldWidget.initialTopicId != null ||
+        oldWidget.initialGameMode != null;
+    final hasInitial =
+        widget.initialSubjectId != null ||
+        widget.initialChapterId != null ||
+        widget.initialTopicId != null ||
+        widget.initialGameMode != null;
+    if (FeatureFlags.enableMultiplayer && hadInitial && !hasInitial) {
+      setState(() => _experience = null);
+    }
+  }
+
+  @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
