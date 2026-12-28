@@ -57,10 +57,13 @@ class _FakeGoals implements DailyMissionDatasource {
   List<DailyMissionModel> goals;
   final claims = <String>[];
   Object? claimError;
+  int reads = 0;
 
   @override
-  Future<List<DailyMissionModel>> getTodayMissions(String userId) async =>
-      goals;
+  Future<List<DailyMissionModel>> getTodayMissions(String userId) async {
+    reads++;
+    return goals;
+  }
 
   @override
   Future<DailyMissionModel> recordQuizCompleted(String userId) =>
@@ -143,28 +146,35 @@ Future<void> _show(WidgetTester tester, _FakeGoals goals) async {
   }
 }
 
-Future<void> _scrollToGoals(WidgetTester tester) async {
-  await tester.dragUntilVisible(
-    find.text('Today\'s goal'),
-    find.byType(ListView).first,
-    const Offset(0, -300),
-  );
-  await tester.pump(const Duration(milliseconds: 300));
+/// Today's goals show on the home screen as one "next step" card: a reward to
+/// collect first, otherwise the goal closest to done.
+final _card = find.byKey(const Key('next_step_card'));
+final _action = find.byKey(const Key('next_step_action'));
+
+Future<void> _collect(WidgetTester tester) async {
+  await tester.ensureVisible(_action);
+  await tester.pump();
+  await tester.tap(_action);
+  for (var i = 0; i < 25; i++) {
+    await tester.pump(const Duration(milliseconds: 60));
+  }
 }
 
 void main() {
   testWidgets('no goals from the server: the card is left out', (tester) async {
     await _show(tester, _FakeGoals([]));
-    expect(find.text('Today\'s goal'), findsNothing);
+    expect(find.byType(DashboardScreen), findsOneWidget);
+    expect(_card, findsNothing);
+    expect(_action, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('shows progress, a Collect button, and Collected', (
+  testWidgets('offers the finished goal first, not one already collected', (
     tester,
   ) async {
     final goals = _FakeGoals([
-      _goal('play_1', 'Finish 1 game', target: 1, progress: 1),
       _goal('play_3', 'Finish 3 games', target: 3, progress: 1, reward: 40),
+      _goal('play_1', 'Finish 1 game', target: 1, progress: 1),
       _goal(
         'score_100',
         'Score 100 points',
@@ -176,41 +186,47 @@ void main() {
       ),
     ]);
     await _show(tester, goals);
-    await _scrollToGoals(tester);
 
-    expect(find.text('Finish 3 games'), findsOneWidget);
-    expect(find.text('1 of 3'), findsOneWidget); // in progress
-    expect(find.text('+40 coins'), findsOneWidget); // reward preview
-    expect(find.byKey(const Key('collect_goal_play_1')), findsOneWidget);
+    expect(_card, findsOneWidget);
+    expect(find.text('Daily Goal Complete!'), findsOneWidget);
+    expect(find.text('Finish 1 game \u00b7 +20 coins'), findsOneWidget);
     expect(find.text('Collect +20 coins'), findsOneWidget);
-    expect(find.byKey(const Key('collect_goal_score_100')), findsNothing);
-    expect(find.text('Collected'), findsOneWidget); // the claimed gems goal
-    expect(find.text('1 reward ready to collect'), findsOneWidget);
+    expect(find.textContaining('Score 100 points'), findsNothing);
+    expect(goals.claims, isEmpty);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('tapping Collect claims once and shows Collected', (
+  testWidgets('tapping Collect claims once and moves to the next goal', (
+    tester,
+  ) async {
+    final goals = _FakeGoals([
+      _goal('play_1', 'Finish 1 game', target: 1, progress: 1),
+      _goal('play_3', 'Finish 3 games', target: 3, progress: 1, reward: 40),
+    ]);
+    await _show(tester, goals);
+    await _collect(tester);
+
+    expect(goals.claims, ['play_1']);
+    expect(find.text('+20 coins collected!'), findsOneWidget);
+    expect(find.text('Finish 3 games'), findsOneWidget);
+    expect(find.text('1 of 3 \u00b7 +40 coins'), findsOneWidget);
+    expect(find.textContaining('Collect +'), findsNothing);
+    expect(find.text('Play now'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('collecting the last reward shows all done, with no button', (
     tester,
   ) async {
     final goals = _FakeGoals([
       _goal('play_1', 'Finish 1 game', target: 1, progress: 1),
     ]);
     await _show(tester, goals);
-    await _scrollToGoals(tester);
-
-    await tester.tap(find.byKey(const Key('collect_goal_play_1')));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
+    await _collect(tester);
 
     expect(goals.claims, ['play_1']);
-    expect(find.byKey(const Key('collect_goal_play_1')), findsNothing);
-    expect(find.text('Collected'), findsOneWidget);
-    expect(find.text('+20 coins collected!'), findsOneWidget);
-    expect(
-      find.text('All rewards collected. New goals tomorrow!'),
-      findsOneWidget,
-    );
+    expect(find.text('All goals done today!'), findsOneWidget);
+    expect(_action, findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -223,14 +239,31 @@ void main() {
             'daily goal reward already claimed',
           );
     await _show(tester, goals);
-    await _scrollToGoals(tester);
+    final readsBefore = goals.reads;
+    await _collect(tester);
 
-    await tester.tap(find.byKey(const Key('collect_goal_play_1')));
-    for (var i = 0; i < 20; i++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-
+    expect(goals.claims, ['play_1']);
+    expect(goals.reads, greaterThan(readsBefore));
     expect(find.text('daily goal reward already claimed'), findsOneWidget);
+    expect(find.text('+20 coins collected!'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a claim that fails to reach the server can be tried again', (
+    tester,
+  ) async {
+    final goals = _FakeGoals([
+      _goal('play_1', 'Finish 1 game', target: 1, progress: 1),
+    ])..claimError = const NetworkException('offline');
+    await _show(tester, goals);
+    await _collect(tester);
+
+    expect(
+      find.text('Could not collect the reward. Please try again.'),
+      findsOneWidget,
+    );
+    expect(find.text('+20 coins collected!'), findsNothing);
+    expect(find.text('Collect +20 coins'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }
