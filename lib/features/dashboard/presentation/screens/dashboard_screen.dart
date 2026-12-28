@@ -478,18 +478,18 @@ class _DailyGoalSection extends ConsumerWidget {
             .where((mission) => mission.isCompleted)
             .length;
         final total = missions.length;
-        final progress = total == 0 ? 0.0 : completed / total;
         final readyToCollect = missions
             .where((mission) => mission.canClaim)
             .length;
         final allCollected = missions.every((mission) => mission.claimed);
+        final colors = context.themeColors;
         final footerText = readyToCollect > 0
             ? (readyToCollect == 1
-                  ? '1 reward ready to collect'
-                  : '$readyToCollect rewards ready to collect')
+                  ? '1 reward ready to collect!'
+                  : '$readyToCollect rewards ready to collect!')
             : allCollected
             ? 'All rewards collected. New goals tomorrow!'
-            : 'Finish goals to earn coins and gems';
+            : 'Play a quick round to finish goals';
 
         return _SectionGap(
           child: Column(
@@ -497,10 +497,48 @@ class _DailyGoalSection extends ConsumerWidget {
             children: [
               _SectionHeader(
                 title: 'Today\'s goal',
-                trailing: Text(
-                  '$completed of $total',
-                  style: context.appTextStyles.labelSmall.copyWith(
-                    color: context.themeColors.textPrimary,
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: allCollected
+                        ? colors.success.withValues(alpha: 0.16)
+                        : readyToCollect > 0
+                        ? AppColors.coinGold.withValues(alpha: 0.18)
+                        : colors.primary.withValues(alpha: 0.14),
+                    borderRadius: AppDimensions.radiusCircular,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        allCollected
+                            ? Icons.emoji_events_rounded
+                            : readyToCollect > 0
+                            ? Icons.card_giftcard_rounded
+                            : Icons.bolt_rounded,
+                        size: 14,
+                        color: allCollected
+                            ? colors.success
+                            : readyToCollect > 0
+                            ? AppColors.coinGold
+                            : colors.primary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        '$completed of $total',
+                        style: context.appTextStyles.labelSmall.copyWith(
+                          color: allCollected
+                              ? colors.success
+                              : readyToCollect > 0
+                              ? AppColors.coinGold
+                              : colors.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -514,38 +552,139 @@ class _DailyGoalSection extends ConsumerWidget {
                         AppSpacing.md,
                         AppSpacing.md,
                         AppSpacing.md,
-                        0,
+                        AppSpacing.xs,
                       ),
-                      child: AppProgressBar(
-                        value: progress,
-                        height: 6,
-                        semanticLabel: 'Today\'s goal progress',
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              label: 'Today\'s goal progress',
+                              value: '$completed of $total',
+                              child: Row(
+                                children: [
+                                  for (var i = 0; i < total; i++) ...[
+                                    if (i > 0) const SizedBox(width: 6),
+                                    Expanded(
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 350,
+                                        ),
+                                        height: 10,
+                                        decoration: BoxDecoration(
+                                          borderRadius:
+                                              AppDimensions.radiusCircular,
+                                          gradient: i < completed
+                                              ? LinearGradient(
+                                                  colors: [
+                                                    colors.primary,
+                                                    AppColors.coinGold,
+                                                  ],
+                                                )
+                                              : null,
+                                          color: i < completed
+                                              ? null
+                                              : colors.border.withValues(
+                                                  alpha: 0.45,
+                                                ),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Container(
+                            width: 28,
+                            height: 28,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: allCollected
+                                  ? colors.success.withValues(alpha: 0.16)
+                                  : AppColors.coinGold.withValues(alpha: 0.16),
+                            ),
+                            child: Icon(
+                              allCollected
+                                  ? Icons.verified_rounded
+                                  : Icons.emoji_events_rounded,
+                              size: 16,
+                              color: allCollected
+                                  ? colors.success
+                                  : AppColors.coinGold,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     for (final mission in missions)
                       _DailyMissionRow(mission: mission),
                     const SizedBox(height: AppSpacing.md),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.ms,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.themeColors.primary.withValues(
-                          alpha: 0.08,
+                    AppPressable(
+                      onTap: (readyToCollect == 0 && !allCollected)
+                          ? () => context.go(RouteNames.practice)
+                          : null,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(
+                          AppDimensions.borderRadiusCard,
                         ),
-                        borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(
-                            AppDimensions.borderRadiusCard,
+                      ),
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.ms,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: readyToCollect > 0
+                                ? [
+                                    AppColors.coinGold.withValues(alpha: 0.20),
+                                    colors.primary.withValues(alpha: 0.12),
+                                  ]
+                                : allCollected
+                                ? [
+                                    colors.success.withValues(alpha: 0.14),
+                                    colors.success.withValues(alpha: 0.08),
+                                  ]
+                                : [
+                                    colors.primary.withValues(alpha: 0.12),
+                                    colors.violet.withValues(alpha: 0.08),
+                                  ],
+                          ),
+                          borderRadius: const BorderRadius.vertical(
+                            bottom: Radius.circular(
+                              AppDimensions.borderRadiusCard,
+                            ),
                           ),
                         ),
-                      ),
-                      child: Text(
-                        footerText,
-                        textAlign: TextAlign.center,
-                        style: context.appTextStyles.labelLarge.copyWith(
-                          color: context.themeColors.primary,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                footerText,
+                                textAlign: TextAlign.center,
+                                style: context.appTextStyles.labelLarge
+                                    .copyWith(
+                                      color: allCollected
+                                          ? colors.success
+                                          : readyToCollect > 0
+                                          ? AppColors.coinGold
+                                          : colors.primary,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                            ),
+                            if (readyToCollect == 0 && !allCollected) ...[
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: colors.primary,
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
@@ -593,102 +732,204 @@ class _DailyMissionRowState extends ConsumerState<_DailyMissionRow> {
     final mission = widget.mission;
     final colors = context.themeColors;
     final isCompleted = mission.isCompleted;
+    final isClaimed = mission.claimed;
+    final canClaim = mission.canClaim;
+    final progress = mission.targetCount <= 0
+        ? (isCompleted ? 1.0 : 0.0)
+        : (mission.progressCount / mission.targetCount).clamp(0.0, 1.0);
+    final isGemReward = mission.rewardLabel.toLowerCase().contains('gem');
+    final rewardAccent = isGemReward ? AppColors.gemCyan : AppColors.coinGold;
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSpacing.md,
         0,
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isCompleted
-                  ? colors.warning.withValues(alpha: 0.14)
-                  : Colors.transparent,
-              border: Border.all(
-                color: isCompleted
-                    ? colors.warning.withValues(alpha: 0.45)
-                    : colors.borderStrong,
-              ),
+      child: AppPressable(
+        onTap: (!isCompleted && !canClaim && !isClaimed)
+            ? () => context.go(RouteNames.practice)
+            : null,
+        borderRadius: AppDimensions.radiusMd,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.ms),
+          decoration: BoxDecoration(
+            borderRadius: AppDimensions.radiusMd,
+            color: canClaim
+                ? AppColors.coinGold.withValues(alpha: 0.10)
+                : isClaimed
+                ? colors.success.withValues(alpha: 0.06)
+                : colors.backgroundSecondary.withValues(alpha: 0.55),
+            border: Border.all(
+              color: canClaim
+                  ? AppColors.coinGold.withValues(alpha: 0.55)
+                  : isClaimed
+                  ? colors.success.withValues(alpha: 0.25)
+                  : colors.border.withValues(alpha: 0.65),
+              width: canClaim ? 1.3 : 1,
             ),
-            child: isCompleted
-                ? Icon(Icons.check, color: colors.warning, size: 16)
-                : null,
           ),
-          const SizedBox(width: AppSpacing.ms),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mission.title,
-                  softWrap: true,
-                  style: context.appTextStyles.bodyLarge.copyWith(
-                    decoration: isCompleted ? TextDecoration.lineThrough : null,
-                    decorationColor: colors.textSecondary,
-                    color: isCompleted
-                        ? colors.textSecondary
-                        : colors.textPrimary,
-                  ),
+          child: Row(
+            children: [
+              Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: isClaimed
+                      ? colors.success.withValues(alpha: 0.18)
+                      : canClaim
+                      ? AppColors.coinGold.withValues(alpha: 0.22)
+                      : colors.primary.withValues(alpha: 0.14),
                 ),
-                if (!isCompleted)
-                  Text(
-                    '${mission.progressCount} of ${mission.targetCount}',
+                child: Icon(
+                  isClaimed
+                      ? Icons.check_rounded
+                      : canClaim
+                      ? Icons.card_giftcard_rounded
+                      : Icons.bolt_rounded,
+                  color: isClaimed
+                      ? colors.success
+                      : canClaim
+                      ? AppColors.coinGold
+                      : colors.primary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.ms),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      mission.title,
+                      softWrap: true,
+                      style: context.appTextStyles.labelLarge.copyWith(
+                        decoration:
+                            isClaimed ? TextDecoration.lineThrough : null,
+                        decorationColor: colors.textSecondary,
+                        color: isClaimed
+                            ? colors.textSecondary
+                            : colors.textPrimary,
+                      ),
+                    ),
+                    if (!isCompleted) ...[
+                      const SizedBox(height: 5),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: AppProgressBar(
+                              value: progress,
+                              height: 5,
+                              accentColor: colors.primary,
+                              trackColor: colors.border.withValues(alpha: 0.55),
+                            ),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Text(
+                            '${mission.progressCount} of ${mission.targetCount}',
+                            style: context.appTextStyles.labelSmall.copyWith(
+                              color: colors.textSecondary,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              if (canClaim)
+                AppPressable(
+                  key: Key('collect_goal_${mission.id}'),
+                  onTap: _collecting ? null : _collect,
+                  borderRadius: AppDimensions.radiusCircular,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppSpacing.md,
+                      vertical: AppSpacing.xs,
+                    ),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFF59E0B), Color(0xFFEAB308)],
+                      ),
+                      borderRadius: AppDimensions.radiusCircular,
+                    ),
+                    child: _collecting
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Text(
+                            'Collect ${mission.rewardLabel}',
+                            style: context.appTextStyles.labelSmall.copyWith(
+                              color: Colors.black,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                  ),
+                )
+              else if (isClaimed)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.success.withValues(alpha: 0.14),
+                    borderRadius: AppDimensions.radiusCircular,
+                  ),
+                  child: Text(
+                    'Collected',
                     style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.textSecondary,
+                      color: colors.success,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          if (mission.canClaim)
-            AppPressable(
-              key: Key('collect_goal_${mission.id}'),
-              onTap: _collecting ? null : _collect,
-              borderRadius: AppDimensions.radiusCircular,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: AppDimensions.radiusCircular,
-                ),
-                child: _collecting
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        'Collect ${mission.rewardLabel}',
+                )
+              else
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: rewardAccent.withValues(alpha: 0.15),
+                    borderRadius: AppDimensions.radiusCircular,
+                    border: Border.all(
+                      color: rewardAccent.withValues(alpha: 0.35),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isGemReward
+                            ? Icons.diamond_rounded
+                            : Icons.monetization_on_rounded,
+                        size: 13,
+                        color: rewardAccent,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        mission.rewardLabel,
                         style: context.appTextStyles.labelSmall.copyWith(
-                          color: Colors.white,
+                          color: colors.textPrimary,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-              ),
-            )
-          else
-            Text(
-              mission.claimed ? 'Collected' : mission.rewardLabel,
-              style: context.appTextStyles.labelSmall.copyWith(
-                color: mission.claimed ? colors.success : colors.primary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-        ],
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -970,6 +1211,16 @@ class _WhiteQuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tileColor = isDark
+        ? Colors.white
+        : Color.alphaBlend(
+            colors.primary.withValues(alpha: 0.10),
+            colors.surfaceElevated,
+          );
+    final tileBorder = isDark
+        ? colors.border.withValues(alpha: 0.35)
+        : colors.borderStrong.withValues(alpha: 0.75);
 
     return AppPressable(
       onTap: onTap,
@@ -985,10 +1236,11 @@ class _WhiteQuickTile extends StatelessWidget {
                 height: 52,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: tileColor,
                   borderRadius: BorderRadius.circular(15),
                   border: Border.all(
-                    color: colors.border.withValues(alpha: 0.35),
+                    color: tileBorder,
+                    width: isDark ? 1 : 1.2,
                   ),
                 ),
                 child: icon,
