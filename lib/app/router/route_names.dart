@@ -9,6 +9,7 @@ class RouteNames {
   static const String onboarding = '/onboarding';
   static const String tutorial = '/tutorial';
   static const String dashboard = '/dashboard';
+  static const String career = '/career';
   static const String learningPath = '/learning-path';
   static const String practice = '/practice';
   static String playSetupPath({

@@ -543,14 +543,29 @@ void main() {
     expect(find.text('Your streak'), findsOneWidget);
   });
 
+  testWidgets('Career tab shows Career Mode coming soon', (tester) async {
+    await _pumpApp(tester);
+    await _signUp(tester);
+    await _completeOnboarding(tester);
+
+    await tester.tap(find.byTooltip('Career'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Career Mode'), findsWidgets);
+    expect(find.text('COMING SOON'), findsOneWidget);
+  });
+
   testWidgets('Subjects opens chapter topics', (tester) async {
     await _pumpApp(tester);
     await _signUp(tester);
     await _completeOnboarding(tester);
 
-    await tester.tap(find.byTooltip('Subjects'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Book-Keeping & Accountancy'));
+    await tester.scrollUntilVisible(
+      find.text('Book-Keeping & Accountancy').first,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Book-Keeping & Accountancy').first);
     await tester.pumpAndSettle();
 
     // One screen: the chapter and its topics, no extra Learn/Topics steps.
@@ -563,9 +578,12 @@ void main() {
     await _signUp(tester);
     await _completeOnboarding(tester);
 
-    await tester.tap(find.byTooltip('Subjects'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Book-Keeping & Accountancy'));
+    await tester.scrollUntilVisible(
+      find.text('Book-Keeping & Accountancy').first,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Book-Keeping & Accountancy').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Meaning & Definition'), findsOneWidget);
@@ -580,9 +598,12 @@ void main() {
     await _signUp(tester);
     await _completeOnboarding(tester);
 
-    await tester.tap(find.byTooltip('Subjects'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Book-Keeping & Accountancy'));
+    await tester.scrollUntilVisible(
+      find.text('Book-Keeping & Accountancy').first,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(find.text('Book-Keeping & Accountancy').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Meaning & Definition'));
     await tester.pumpAndSettle();

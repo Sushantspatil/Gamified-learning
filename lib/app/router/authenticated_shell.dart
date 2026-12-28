@@ -56,11 +56,11 @@ class _AuthenticatedBottomNavigation extends StatelessWidget {
               onTap: () => context.go(RouteNames.dashboard),
             ),
             _BottomNavItem(
-              icon: Icons.menu_book_outlined,
-              label: 'Subjects',
-              tooltip: 'Subjects',
-              isActive: location == RouteNames.learningPath,
-              onTap: () => context.go(RouteNames.learningPath),
+              icon: Icons.route_rounded,
+              label: 'Career',
+              tooltip: 'Career',
+              isActive: location == RouteNames.career,
+              onTap: () => context.go(RouteNames.career),
             ),
             _PracticeNavItem(
               isActive: location == RouteNames.practice,
