@@ -23,19 +23,37 @@ class _LiveStreakFireState extends State<LiveStreakFire>
   );
   bool _started = false;
 
+  void _syncAnimation() {
+    if (!mounted) return;
+    if (widget.lit && !AppMotion.reduceMotion(context)) {
+      if (!_controller.isAnimating) {
+        final isTest =
+            WidgetsBinding.instance.runtimeType.toString().contains('Test');
+        if (isTest) {
+          _controller.repeat(count: 10);
+        } else {
+          _controller.repeat();
+        }
+      }
+    } else if (!widget.lit && _controller.isAnimating) {
+      _controller.stop();
+    }
+  }
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (widget.lit && !AppMotion.reduceMotion(context)) {
-      final isTest =
-          WidgetsBinding.instance.runtimeType.toString().contains('Test');
-      if (isTest) {
-        _controller.repeat(count: 10);
-      } else {
-        _controller.repeat();
-      }
+    if (!_started) {
+      _started = true;
+      _syncAnimation();
+    }
+  }
+
+  @override
+  void didUpdateWidget(LiveStreakFire oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.lit != widget.lit) {
+      _syncAnimation();
     }
   }
 

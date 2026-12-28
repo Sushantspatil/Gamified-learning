@@ -522,7 +522,7 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_streak_button'),
-            icon: LiveStreakFire(size: 40, lit: streakCount > 0),
+            icon: const LiveStreakFire(size: 40),
             label: streakCount > 0 ? '$streakCount days' : 'Streak',
             onTap: () => _showStreakSheet(context, streakAsync),
           ),
