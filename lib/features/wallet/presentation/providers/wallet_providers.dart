@@ -7,7 +7,6 @@ import '../../data/datasources/remote/wallet_remote_datasource.dart';
 import '../../data/repositories/wallet_repository_impl.dart';
 import '../../domain/entities/currency_type.dart';
 import '../../domain/entities/wallet_balance.dart';
-import '../../domain/entities/wallet_transaction.dart';
 import '../../domain/repositories/wallet_repository.dart';
 
 /// Backend binding for profile-derived wallet data.
@@ -85,13 +84,3 @@ final walletControllerProvider =
     AsyncNotifierProvider<WalletController, WalletBalance>(
       WalletController.new,
     );
-
-final transactionHistoryProvider = FutureProvider<List<WalletTransaction>>((
-  ref,
-) async {
-  final user = await ref.watch(authControllerProvider.future);
-  if (user == null) return const [];
-  // Re-fetch whenever the balance changes so history stays in sync.
-  ref.watch(walletControllerProvider);
-  return ref.watch(walletRepositoryProvider).getTransactionHistory(user.id);
-});
