@@ -825,7 +825,7 @@ class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
             'Join your teacher/admin room using the live battle code or QR.',
         ctaLabel: 'Join',
         icon: Icons.emoji_events_rounded,
-        backgroundImageAsset: 'assets/images/mega_class_battle_bg.jpg',
+        backgroundImageAsset: 'assets/images/mega_class_battle_bg.webp',
         onTap: () => context.push(
           battle != null
               ? '${RouteNames.multiplayer}?battleId=${Uri.encodeComponent(battle.id)}'
@@ -845,7 +845,7 @@ class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
             'Compete against top learners across classes for weekly podium rewards.',
         ctaLabel: 'Enter',
         icon: Icons.workspace_premium_rounded,
-        backgroundImageAsset: 'assets/images/championship_battle_bg.jpg',
+        backgroundImageAsset: 'assets/images/championship_battle_bg.webp',
         onTap: () => context.push(RouteNames.multiplayer),
       ),
       _CarouselBattleCard(
@@ -860,7 +860,7 @@ class _HomeHeroCarouselState extends ConsumerState<_HomeHeroCarousel> {
             'Team up with your squad, defend your rank, and climb the clan ladder.',
         ctaLabel: 'Battle',
         icon: Icons.shield_rounded,
-        backgroundImageAsset: 'assets/images/clan_battle_bg.jpg',
+        backgroundImageAsset: 'assets/images/clan_battle_bg.webp',
         onTap: () => context.push(RouteNames.multiplayer),
       ),
     ];

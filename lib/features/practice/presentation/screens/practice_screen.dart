@@ -69,11 +69,11 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     if (!_chooserImagesPrecached && FeatureFlags.enableMultiplayer) {
       _chooserImagesPrecached = true;
       precacheImage(
-        const AssetImage('assets/images/play/play_chooser_bg.jpg'),
+        const AssetImage('assets/images/play/play_chooser_bg.webp'),
         context,
       );
       precacheImage(
-        const AssetImage('assets/images/play/play_chooser_bg_dark.jpg'),
+        const AssetImage('assets/images/play/play_chooser_bg_dark.webp'),
         context,
       );
     }
@@ -497,7 +497,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
           fit: StackFit.expand,
           children: [
             Image.asset(
-              'assets/images/play/play_chooser_bg.jpg',
+              'assets/images/play/play_chooser_bg.webp',
               fit: BoxFit.cover,
               gaplessPlayback: true,
             ),
@@ -506,7 +506,7 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
               duration: const Duration(milliseconds: 260),
               curve: Curves.easeOutCubic,
               child: Image.asset(
-                'assets/images/play/play_chooser_bg_dark.jpg',
+                'assets/images/play/play_chooser_bg_dark.webp',
                 fit: BoxFit.cover,
                 gaplessPlayback: true,
               ),

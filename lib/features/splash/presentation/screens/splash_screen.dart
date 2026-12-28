@@ -30,7 +30,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin, WidgetsBindingObserver {
   static const String _splashAssetPath =
-      'assets/images/splash/skillverse_splash_daytime.jpg';
+      'assets/images/splash/skillverse_splash_daytime.webp';
 
   // 1. Initial fade-in & screen exit transition controller
   late final AnimationController _transitionController;

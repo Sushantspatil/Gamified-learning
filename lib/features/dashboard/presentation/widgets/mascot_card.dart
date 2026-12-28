@@ -118,7 +118,7 @@ class _MascotCardState extends State<MascotCard> {
           children: [
             Positioned.fill(
               child: Image.asset(
-                'assets/images/mascot_stage_bg.jpg',
+                'assets/images/mascot_stage_bg.webp',
                 fit: BoxFit.cover,
               ),
             ),

@@ -266,7 +266,7 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
               children: [
               Positioned.fill(
                 child: Image.asset(
-                  'assets/images/daily_quest_bg.jpg',
+                  'assets/images/daily_quest_bg.webp',
                   fit: BoxFit.cover,
                   alignment: Alignment.centerRight,
                   errorBuilder: (_, _, _) => const SizedBox.shrink(),

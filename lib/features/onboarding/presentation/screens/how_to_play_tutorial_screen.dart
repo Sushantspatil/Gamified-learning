@@ -507,7 +507,7 @@ final _slides = [
     title: 'Learn at Your Pace',
     description:
         'Explore subjects, chapters and topics with structured learning material.',
-    imageAsset: 'assets/images/tutorial_learn_bg.jpg',
+    imageAsset: 'assets/images/tutorial_learn_bg.webp',
     imageAlignment: const Alignment(0.25, 0.0),
     icon: Icons.menu_book_rounded,
     color: (colors) => colors.primary,
@@ -523,7 +523,7 @@ final _slides = [
     title: 'Play & Practice',
     description:
         'Choose a subject, chapter, topic and game mode to practice what you have learned.',
-    imageAsset: 'assets/images/tutorial_play_bg.jpg',
+    imageAsset: 'assets/images/tutorial_play_bg.webp',
     imageAlignment: const Alignment(0.25, 0.0),
     icon: Icons.sports_esports_rounded,
     color: (colors) => colors.secondary,
@@ -539,7 +539,7 @@ final _slides = [
     title: 'Use Power-ups',
     description:
         'Use hints and special abilities during games when you need help.',
-    imageAsset: 'assets/images/tutorial_powerups_bg.jpg',
+    imageAsset: 'assets/images/tutorial_powerups_bg.webp',
     imageAlignment: const Alignment(0.25, 0.0),
     icon: Icons.flash_on_rounded,
     color: (colors) => colors.violet,
@@ -555,7 +555,7 @@ final _slides = [
     title: 'Earn Rewards',
     description:
         'Earn XP, coins, gems and streak progress as you complete activities.',
-    imageAsset: 'assets/images/daily_quest_bg.jpg',
+    imageAsset: 'assets/images/daily_quest_bg.webp',
     imageAlignment: const Alignment(0.55, -0.32),
     icon: Icons.emoji_events_rounded,
     color: (_) => AppColors.coinGold,
@@ -571,7 +571,7 @@ final _slides = [
     title: 'Compete & Grow',
     description:
         'Improve your score, maintain streaks and climb the leaderboard.',
-    imageAsset: 'assets/images/championship_battle_bg.jpg',
+    imageAsset: 'assets/images/championship_battle_bg.webp',
     imageAlignment: const Alignment(0.55, -0.1),
     icon: Icons.leaderboard_rounded,
     color: (colors) => colors.success,
