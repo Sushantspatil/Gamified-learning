@@ -81,7 +81,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_open.png',
+                  'assets/images/auth/character_open.webp',
         ),
         findsOneWidget,
       );
@@ -123,7 +123,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_open.png',
+                  'assets/images/auth/character_open.webp',
         ),
         findsOneWidget,
       );
@@ -137,7 +137,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_open.png',
+                  'assets/images/auth/character_open.webp',
         ),
         findsOneWidget,
       );
@@ -151,7 +151,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_closed.png',
+                  'assets/images/auth/character_closed.webp',
         ),
         findsOneWidget,
       );
@@ -165,7 +165,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_open.png',
+                  'assets/images/auth/character_open.webp',
         ),
         findsOneWidget,
       );
@@ -198,7 +198,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_closed.png',
+                  'assets/images/auth/character_closed.webp',
         ),
         findsOneWidget,
       );
@@ -217,7 +217,7 @@ void main() {
               w is Image &&
               w.image is AssetImage &&
               (w.image as AssetImage).assetName ==
-                  'assets/images/auth/character_closed.png',
+                  'assets/images/auth/character_closed.webp',
         ),
         findsOneWidget,
       );

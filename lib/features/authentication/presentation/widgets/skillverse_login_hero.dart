@@ -6,7 +6,7 @@ import '../../../../app/theme/app_colors.dart';
 /// The interactive student character hero for the SkillVerse Login screen.
 ///
 /// Features:
-/// - Isolated character asset (`character_open.png` / `character_closed.png`)
+/// - Isolated character asset (`character_open.webp` / `character_closed.webp`)
 /// - Reacts to Password field focus by closing his eyes ("I won't look at your password")
 /// - Re-opens eyes smoothly when Password loses focus
 /// - Natural periodic blink (~120ms closed every ~4.5s) when password is NOT focused
@@ -33,8 +33,8 @@ class SkillverseLoginHero extends StatefulWidget {
     this.height,
   });
 
-  static const String assetOpen = 'assets/images/auth/character_open.png';
-  static const String assetClosed = 'assets/images/auth/character_closed.png';
+  static const String assetOpen = 'assets/images/auth/character_open.webp';
+  static const String assetClosed = 'assets/images/auth/character_closed.webp';
 
   @override
   State<SkillverseLoginHero> createState() => _SkillverseLoginHeroState();
