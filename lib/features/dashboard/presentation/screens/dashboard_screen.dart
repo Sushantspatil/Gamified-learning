@@ -898,8 +898,12 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_shop_button'),
-            icon: Icons.storefront_rounded,
-            iconColor: const Color(0xFF7C3AED),
+            icon: Image.asset(
+              'assets/icons/quick_shop.png',
+              width: 40,
+              height: 40,
+              fit: BoxFit.contain,
+            ),
             label: 'Shop',
             onTap: () => context.push(RouteNames.shop),
           ),
@@ -908,8 +912,12 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_chests_button'),
-            icon: Icons.inventory_2_rounded,
-            iconColor: const Color(0xFFD97706),
+            icon: Image.asset(
+              'assets/chests/golden/closed.png',
+              width: 42,
+              height: 42,
+              fit: BoxFit.contain,
+            ),
             label: chestReady ? 'Open' : 'Chests',
             badgeCount: chestReady ? 1 : null,
             onTap: () => context.push(RouteNames.chest),
@@ -919,8 +927,12 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_spin_button'),
-            icon: Icons.casino_rounded,
-            iconColor: const Color(0xFFDB2777),
+            icon: Image.asset(
+              'assets/icons/quick_spin.png',
+              width: 40,
+              height: 40,
+              fit: BoxFit.contain,
+            ),
             label: canSpin ? 'Free spin' : 'Spin',
             badgeCount: canSpin ? 1 : null,
             onTap: () => context.push(RouteNames.spinWheel),
@@ -930,8 +942,7 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_streak_button'),
-            icon: Icons.local_fire_department_rounded,
-            iconColor: AppColors.streakFire,
+            icon: const _StreakFlameIcon(size: 36),
             label: streakCount > 0 ? '$streakCount days' : 'Streak',
             onTap: () => _showStreakSheet(context, streakAsync),
           ),
@@ -942,8 +953,7 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
 }
 
 class _WhiteQuickTile extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final Widget icon;
   final String label;
   final int? badgeCount;
   final VoidCallback onTap;
@@ -951,7 +961,6 @@ class _WhiteQuickTile extends StatelessWidget {
   const _WhiteQuickTile({
     super.key,
     required this.icon,
-    required this.iconColor,
     required this.label,
     required this.onTap,
     this.badgeCount,
@@ -974,23 +983,15 @@ class _WhiteQuickTile extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(15),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
-                      color: iconColor.withValues(alpha: 0.16),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: colors.border.withValues(alpha: 0.35),
+                  ),
                 ),
-                child: Icon(icon, color: iconColor, size: 28),
+                child: icon,
               ),
               if (badgeCount != null)
                 Positioned(
@@ -1004,12 +1005,6 @@ class _WhiteQuickTile extends StatelessWidget {
                       color: const Color(0xFFEF4444),
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 1.8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.45),
-                          blurRadius: 6,
-                        ),
-                      ],
                     ),
                     child: Text(
                       '$badgeCount',
@@ -1039,6 +1034,77 @@ class _WhiteQuickTile extends StatelessWidget {
       ),
     );
   }
+}
+
+class _StreakFlameIcon extends StatelessWidget {
+  final double size;
+
+  const _StreakFlameIcon({required this.size});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: const _StreakFlamePainter(),
+    );
+  }
+}
+
+class _StreakFlamePainter extends CustomPainter {
+  const _StreakFlamePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    final outer = Path()
+      ..moveTo(w * 0.52, h * 0.06)
+      ..cubicTo(w * 0.60, h * 0.24, w * 0.84, h * 0.36, w * 0.84, h * 0.62)
+      ..cubicTo(w * 0.84, h * 0.83, w * 0.69, h * 0.94, w * 0.50, h * 0.94)
+      ..cubicTo(w * 0.30, h * 0.94, w * 0.16, h * 0.82, w * 0.16, h * 0.62)
+      ..cubicTo(w * 0.16, h * 0.45, w * 0.26, h * 0.34, w * 0.32, h * 0.26)
+      ..cubicTo(w * 0.32, h * 0.38, w * 0.38, h * 0.42, w * 0.40, h * 0.36)
+      ..cubicTo(w * 0.42, h * 0.24, w * 0.46, h * 0.14, w * 0.52, h * 0.06)
+      ..close();
+
+    final outerPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFF8C1A), Color(0xFFFF4D00), Color(0xFFD92B00)],
+      ).createShader(Rect.fromLTWH(0, 0, w, h));
+    canvas.drawPath(outer, outerPaint);
+
+    final inner = Path()
+      ..moveTo(w * 0.51, h * 0.34)
+      ..cubicTo(w * 0.60, h * 0.48, w * 0.72, h * 0.56, w * 0.72, h * 0.70)
+      ..cubicTo(w * 0.72, h * 0.84, w * 0.62, h * 0.90, w * 0.50, h * 0.90)
+      ..cubicTo(w * 0.38, h * 0.90, w * 0.28, h * 0.82, w * 0.28, h * 0.70)
+      ..cubicTo(w * 0.28, h * 0.56, w * 0.40, h * 0.48, w * 0.51, h * 0.34)
+      ..close();
+
+    final innerPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFFFE566), Color(0xFFFFAA00)],
+      ).createShader(Rect.fromLTWH(0, h * 0.34, w, h * 0.56));
+    canvas.drawPath(inner, innerPaint);
+
+    final core = Path()
+      ..moveTo(w * 0.50, h * 0.56)
+      ..cubicTo(w * 0.57, h * 0.66, w * 0.62, h * 0.72, w * 0.62, h * 0.79)
+      ..cubicTo(w * 0.62, h * 0.86, w * 0.57, h * 0.89, w * 0.50, h * 0.89)
+      ..cubicTo(w * 0.43, h * 0.89, w * 0.38, h * 0.86, w * 0.38, h * 0.79)
+      ..cubicTo(w * 0.38, h * 0.72, w * 0.43, h * 0.66, w * 0.50, h * 0.56)
+      ..close();
+
+    canvas.drawPath(core, Paint()..color = const Color(0xFFFFF7C2));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 /// The side gutter of the screen. The page list itself has none, so a row can
