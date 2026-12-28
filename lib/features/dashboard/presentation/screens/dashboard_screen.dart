@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/motion/app_motion.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/feature_flags.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -11,14 +14,16 @@ import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/animated_count_text.dart';
 import '../../../../shared/widgets/app_avatar.dart';
-import '../../../../shared/widgets/app_badge.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../chests/presentation/chest_style.dart';
+import '../../../chests/presentation/widgets/chest_progress_track.dart';
 import '../../../multiplayer/presentation/providers/multiplayer_providers.dart';
 import '../../../profile/presentation/avatar_catalog.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../../rewards/domain/rewards_models.dart';
 import '../../../streaks/domain/entities/streak.dart';
 import '../../../streaks/presentation/widgets/streak_rewards_strip.dart';
 import '../../../streaks/presentation/widgets/streak_week_row.dart';
@@ -59,7 +64,6 @@ class DashboardScreen extends ConsumerWidget {
                   classLevel: profile?.classLevel,
                   board: profile?.board,
                   level: profile?.level ?? 1,
-                  streak: streakAsync.valueOrNull?.currentStreak ?? 0,
                   coins: wallet?.coins ?? 0,
                   gems: wallet?.gems ?? 0,
                   onTap: () => context.go(RouteNames.profile),
@@ -107,6 +111,10 @@ class DashboardScreen extends ConsumerWidget {
                   rewards: rewards,
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
+              _ScreenPadding(
+                child: _NextChestProgressCard(rewards: rewards),
+              ),
             ],
           ),
         ),
@@ -121,7 +129,6 @@ class _ProfileHeader extends StatelessWidget {
   final String? classLevel;
   final String? board;
   final int level;
-  final int streak;
   final int coins;
   final int gems;
   final VoidCallback onTap;
@@ -132,7 +139,6 @@ class _ProfileHeader extends StatelessWidget {
     this.classLevel,
     this.board,
     required this.level,
-    required this.streak,
     required this.coins,
     required this.gems,
     required this.onTap,
@@ -142,89 +148,76 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
       children: [
-        AppPressable(
-          key: const Key('compact_profile_header'),
-          onTap: onTap,
-          borderRadius: AppDimensions.radiusMd,
-          child: Row(
-            children: [
-              _LevelAvatar(avatarId: avatarId, level: level),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.appTextStyles.titleLarge,
+        Expanded(
+          child: AppPressable(
+            key: const Key('compact_profile_header'),
+            onTap: onTap,
+            borderRadius: AppDimensions.radiusMd,
+            child: Row(
+              children: [
+                _LevelAvatar(avatarId: avatarId, level: level),
+                const SizedBox(width: AppSpacing.ms),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.appTextStyles.titleMedium.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.waving_hand_outlined,
+                            color: colors.warning,
+                            size: 16,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.appTextStyles.labelSmall.copyWith(
+                          color: colors.textSecondary,
                         ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Icon(
-                          Icons.waving_hand_outlined,
-                          color: colors.warning,
-                          size: 18,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.xs),
-                    AppBadge(
-                      label: _subtitle,
-                      variant: AppBadgeVariant.primary,
-                      maxLines: 1,
-                    ),
-                  ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
-        const SizedBox(height: AppSpacing.ms),
-        Row(
-          children: [
-            Expanded(
-              child: _MetricPill(
-                icon: Icons.local_fire_department,
-                iconColor: AppColors.streakFire,
-                value: streak,
-                semanticLabel: 'Current streak',
-                tooltip: 'Leaderboard',
-                onTap: () => context.go(RouteNames.leaderboard),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _MetricPill(
-                icon: Icons.monetization_on_rounded,
-                iconColor: AppColors.coinGold,
-                value: coins,
-                semanticLabel: 'Coins',
-                tooltip: 'Wallet',
-                onTap: () => context.push(RouteNames.wallet),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _MetricPill(
-                icon: Icons.diamond,
-                iconColor: AppColors.gemCyan,
-                value: gems,
-                semanticLabel: 'Gems',
-                tooltip: 'Shop',
-                onTap: () => context.push(RouteNames.shop),
-              ),
-            ),
-          ],
+        const SizedBox(width: AppSpacing.sm),
+        _MetricPill(
+          icon: Icons.monetization_on_rounded,
+          iconColor: AppColors.coinGold,
+          value: coins,
+          semanticLabel: 'Coins',
+          tooltip: 'Wallet',
+          onTap: () => context.push(RouteNames.wallet),
+        ),
+        const SizedBox(width: AppSpacing.xs),
+        _MetricPill(
+          icon: Icons.diamond,
+          iconColor: AppColors.gemCyan,
+          value: gems,
+          semanticLabel: 'Gems',
+          tooltip: 'Shop',
+          onTap: () => context.push(RouteNames.shop),
         ),
       ],
     );
@@ -321,18 +314,14 @@ class _MetricPill extends StatelessWidget {
             vertical: AppSpacing.xs + 2,
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: iconColor, size: 18),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AnimatedCountText(
-                    value: value,
-                    style: context.appTextStyles.labelLarge,
-                  ),
-                ),
+              Icon(icon, color: iconColor, size: 17),
+              const SizedBox(width: 4),
+              AnimatedCountText(
+                value: value,
+                style: context.appTextStyles.labelLarge,
               ),
             ],
           ),
@@ -415,7 +404,10 @@ Future<void> _showStreakSheet(
                 ),
                 child: Column(
                   children: [
-                    StreakFlame(days: count),
+                    _AnimatedTileIcon(
+                      motion: _TileMotion.flame,
+                      child: StreakFlame(days: count),
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     StreakWeekRow(currentStreak: count),
                     const SizedBox(height: AppSpacing.md),
@@ -465,11 +457,14 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_shop_button'),
-            icon: Image.asset(
-              'assets/icons/quick_shop.png',
-              width: 40,
-              height: 40,
-              fit: BoxFit.contain,
+            icon: _AnimatedTileIcon(
+              motion: _TileMotion.bob,
+              child: Image.asset(
+                'assets/icons/quick_shop.png',
+                width: 40,
+                height: 40,
+                fit: BoxFit.contain,
+              ),
             ),
             label: 'Shop',
             onTap: () => context.push(RouteNames.shop),
@@ -479,11 +474,14 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_chests_button'),
-            icon: Image.asset(
-              'assets/chests/golden/closed.png',
-              width: 42,
-              height: 42,
-              fit: BoxFit.contain,
+            icon: _AnimatedTileIcon(
+              motion: chestReady ? _TileMotion.chestReady : _TileMotion.pulse,
+              child: Image.asset(
+                'assets/chests/golden/closed.png',
+                width: 42,
+                height: 42,
+                fit: BoxFit.contain,
+              ),
             ),
             label: chestReady ? 'Open' : 'Chests',
             badgeCount: chestReady ? 1 : null,
@@ -494,11 +492,28 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_spin_button'),
-            icon: Image.asset(
-              'assets/icons/quick_spin.png',
-              width: 40,
-              height: 40,
-              fit: BoxFit.contain,
+            icon: SizedBox(
+              width: 42,
+              height: 42,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  _AnimatedTileIcon(
+                    motion: _TileMotion.spin,
+                    child: Image.asset(
+                      'assets/icons/quick_spin.png',
+                      width: 38,
+                      height: 38,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const Positioned(
+                    top: -1,
+                    child: _SpinPointer(),
+                  ),
+                ],
+              ),
             ),
             label: canSpin ? 'Free spin' : 'Spin',
             badgeCount: canSpin ? 1 : null,
@@ -509,7 +524,15 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_streak_button'),
-            icon: const _StreakFlameIcon(size: 36),
+            icon: _AnimatedTileIcon(
+              motion: _TileMotion.flame,
+              child: Image.asset(
+                'assets/icons/quick_streak.png',
+                width: 40,
+                height: 40,
+                fit: BoxFit.contain,
+              ),
+            ),
             label: streakCount > 0 ? '$streakCount days' : 'Streak',
             onTap: () => _showStreakSheet(context, streakAsync),
           ),
@@ -614,75 +637,129 @@ class _WhiteQuickTile extends StatelessWidget {
   }
 }
 
-class _StreakFlameIcon extends StatelessWidget {
-  final double size;
-
-  const _StreakFlameIcon({required this.size});
+class _SpinPointer extends StatelessWidget {
+  const _SpinPointer();
 
   @override
   Widget build(BuildContext context) {
     return CustomPaint(
-      size: Size.square(size),
-      painter: const _StreakFlamePainter(),
+      size: const Size(12, 11),
+      painter: const _SpinPointerPainter(),
     );
   }
 }
 
-class _StreakFlamePainter extends CustomPainter {
-  const _StreakFlamePainter();
+class _SpinPointerPainter extends CustomPainter {
+  const _SpinPointerPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
     final w = size.width;
     final h = size.height;
-
-    final outer = Path()
-      ..moveTo(w * 0.52, h * 0.06)
-      ..cubicTo(w * 0.60, h * 0.24, w * 0.84, h * 0.36, w * 0.84, h * 0.62)
-      ..cubicTo(w * 0.84, h * 0.83, w * 0.69, h * 0.94, w * 0.50, h * 0.94)
-      ..cubicTo(w * 0.30, h * 0.94, w * 0.16, h * 0.82, w * 0.16, h * 0.62)
-      ..cubicTo(w * 0.16, h * 0.45, w * 0.26, h * 0.34, w * 0.32, h * 0.26)
-      ..cubicTo(w * 0.32, h * 0.38, w * 0.38, h * 0.42, w * 0.40, h * 0.36)
-      ..cubicTo(w * 0.42, h * 0.24, w * 0.46, h * 0.14, w * 0.52, h * 0.06)
+    final path = Path()
+      ..moveTo(w * 0.14, h * 0.12)
+      ..lineTo(w * 0.86, h * 0.12)
+      ..lineTo(w * 0.50, h * 0.94)
       ..close();
 
-    final outerPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFFF8C1A), Color(0xFFFF4D00), Color(0xFFD92B00)],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-    canvas.drawPath(outer, outerPaint);
-
-    final inner = Path()
-      ..moveTo(w * 0.51, h * 0.34)
-      ..cubicTo(w * 0.60, h * 0.48, w * 0.72, h * 0.56, w * 0.72, h * 0.70)
-      ..cubicTo(w * 0.72, h * 0.84, w * 0.62, h * 0.90, w * 0.50, h * 0.90)
-      ..cubicTo(w * 0.38, h * 0.90, w * 0.28, h * 0.82, w * 0.28, h * 0.70)
-      ..cubicTo(w * 0.28, h * 0.56, w * 0.40, h * 0.48, w * 0.51, h * 0.34)
-      ..close();
-
-    final innerPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFFFE566), Color(0xFFFFAA00)],
-      ).createShader(Rect.fromLTWH(0, h * 0.34, w, h * 0.56));
-    canvas.drawPath(inner, innerPaint);
-
-    final core = Path()
-      ..moveTo(w * 0.50, h * 0.56)
-      ..cubicTo(w * 0.57, h * 0.66, w * 0.62, h * 0.72, w * 0.62, h * 0.79)
-      ..cubicTo(w * 0.62, h * 0.86, w * 0.57, h * 0.89, w * 0.50, h * 0.89)
-      ..cubicTo(w * 0.43, h * 0.89, w * 0.38, h * 0.86, w * 0.38, h * 0.79)
-      ..cubicTo(w * 0.38, h * 0.72, w * 0.43, h * 0.66, w * 0.50, h * 0.56)
-      ..close();
-
-    canvas.drawPath(core, Paint()..color = const Color(0xFFFFF7C2));
+    canvas.drawPath(
+      path,
+      Paint()..color = const Color(0xFFEF4444),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFFFD34A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round,
+    );
   }
 
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+enum _TileMotion { bob, pulse, chestReady, spin, flame }
+
+class _AnimatedTileIcon extends StatefulWidget {
+  final _TileMotion motion;
+  final Widget child;
+
+  const _AnimatedTileIcon({required this.motion, required this.child});
+
+  @override
+  State<_AnimatedTileIcon> createState() => _AnimatedTileIconState();
+}
+
+class _AnimatedTileIconState extends State<_AnimatedTileIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.motion == _TileMotion.spin
+        ? const Duration(milliseconds: 5200)
+        : widget.motion == _TileMotion.flame
+        ? const Duration(milliseconds: 1600)
+        : const Duration(milliseconds: 2200),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!AppMotion.reduceMotion(context)) {
+      _controller.repeat(count: 18);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _controller.value;
+        final wave = math.sin(t * 2 * math.pi);
+        final wave2 = math.sin(t * 4 * math.pi + 0.8);
+
+        switch (widget.motion) {
+          case _TileMotion.bob:
+            return Transform.translate(
+              offset: Offset(0, -1.8 * wave),
+              child: Transform.rotate(angle: 0.03 * wave, child: child),
+            );
+          case _TileMotion.pulse:
+            return Transform.scale(scale: 1.0 + 0.045 * wave, child: child);
+          case _TileMotion.chestReady:
+            final wiggle = math.sin(t * 6 * math.pi) * 0.06;
+            return Transform.scale(
+              scale: 1.04 + 0.05 * wave,
+              child: Transform.rotate(angle: wiggle, child: child),
+            );
+          case _TileMotion.spin:
+            return Transform.rotate(angle: t * 2 * math.pi, child: child);
+          case _TileMotion.flame:
+            final scaleY = 1.0 + 0.07 * wave + 0.03 * wave2;
+            final scaleX = 1.0 - 0.035 * wave;
+            final sway = 0.045 * wave2;
+            return Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0)
+                ..rotateZ(sway),
+              child: child,
+            );
+        }
+      },
+    );
+  }
 }
 
 /// The side gutter of the screen. The page list itself has none, so a row can
@@ -854,6 +931,10 @@ class _CarouselBattleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final textStyles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveSubtitleColor = isDark
+        ? Color.lerp(subtitleColor, Colors.white, 0.38) ?? subtitleColor
+        : subtitleColor;
 
     return AppPressable(
       onTap: onTap,
@@ -893,12 +974,19 @@ class _CarouselBattleCard extends StatelessWidget {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     stops: const [0.0, 0.18, 0.38, 0.58],
-                    colors: [
-                      Colors.white,
-                      Colors.white.withValues(alpha: 0.92),
-                      Colors.white.withValues(alpha: 0.45),
-                      Colors.white.withValues(alpha: 0.0),
-                    ],
+                    colors: isDark
+                        ? [
+                            const Color(0xFF100E24),
+                            const Color(0xFF100E24).withValues(alpha: 0.92),
+                            const Color(0xFF13112B).withValues(alpha: 0.55),
+                            Colors.transparent,
+                          ]
+                        : [
+                            Colors.white,
+                            Colors.white.withValues(alpha: 0.92),
+                            Colors.white.withValues(alpha: 0.45),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
                   ),
                 ),
               ),
@@ -915,13 +1003,22 @@ class _CarouselBattleCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.82),
+                          color: isDark
+                              ? const Color(0xFF151332).withValues(alpha: 0.86)
+                              : Colors.white.withValues(alpha: 0.82),
                           borderRadius: BorderRadius.circular(999),
+                          border: isDark
+                              ? Border.all(
+                                  color: colors.primary.withValues(alpha: 0.35),
+                                )
+                              : null,
                         ),
                         child: Text(
                           rightMeta,
                           style: textStyles.caption.copyWith(
-                            color: const Color(0xFF0F172A),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -972,7 +1069,9 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 title,
                                 style: textStyles.titleLarge.copyWith(
-                                  color: const Color(0xFF0F172A),
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A),
                                   fontWeight: FontWeight.w800,
                                 ),
                                 maxLines: 1,
@@ -982,7 +1081,7 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 subtitle,
                                 style: textStyles.caption.copyWith(
-                                  color: subtitleColor,
+                                  color: effectiveSubtitleColor,
                                   fontWeight: FontWeight.w800,
                                 ),
                                 maxLines: 1,
@@ -992,7 +1091,9 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 description,
                                 style: textStyles.caption.copyWith(
-                                  color: Colors.black,
+                                  color: isDark
+                                      ? const Color(0xFFD6D3F5)
+                                      : const Color(0xFF334155),
                                   fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 2,
@@ -1038,6 +1139,124 @@ class _CarouselBattleCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _NextChestProgressCard extends StatelessWidget {
+  final RewardsState rewards;
+
+  const _NextChestProgressCard({required this.rewards});
+
+  ChestTier _nextTier() {
+    for (final tier in ChestTier.values) {
+      if (rewards.chestReady(tier)) return tier;
+    }
+    for (final tier in ChestTier.values) {
+      if (rewards.chestProgress < tier.unlockAt) return tier;
+    }
+    return ChestTier.golden;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final styles = context.appTextStyles;
+    final tier = _nextTier();
+    final chestStyle = ChestStyle.of(tier);
+    final isReady = rewards.anyChestReady;
+    final remaining = (tier.unlockAt - rewards.chestProgress).clamp(
+      0,
+      RewardsState.chestCycle,
+    );
+
+    final headline = isReady
+        ? '${chestStyle.title} is ready!'
+        : 'Next: ${chestStyle.title}';
+    final subtitle = isReady
+        ? 'Tap to open and claim your ${chestStyle.prize.toLowerCase()}'
+        : '$remaining ${remaining == 1 ? 'game' : 'games'} away · ${rewards.chestProgress}/${RewardsState.chestCycle} played';
+
+    return AppPressable(
+      key: const Key('home_next_chest_card'),
+      onTap: () => context.push(RouteNames.chest),
+      borderRadius: AppDimensions.radiusCard,
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.titleMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.labelSmall.copyWith(
+                          color: isReady
+                              ? chestStyle.primary
+                              : colors.textSecondary,
+                          fontWeight: isReady
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isReady
+                        ? chestStyle.primary
+                        : chestStyle.primary.withValues(alpha: 0.14),
+                    borderRadius: AppDimensions.radiusCircular,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isReady ? 'Open' : 'Chests',
+                        style: styles.labelSmall.copyWith(
+                          color: isReady ? Colors.black : chestStyle.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: isReady ? Colors.black : chestStyle.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ChestProgressTrack(state: rewards),
+          ],
         ),
       ),
     );
