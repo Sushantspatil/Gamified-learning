@@ -19,7 +19,6 @@ import '../../../character3d/presentation/character_3d_view.dart';
 import '../../../character3d/presentation/equipped_cosmetics.dart';
 import '../chest_style.dart';
 import 'chest_open_view.dart';
-import 'chest_rive_view.dart';
 
 /// Shows the large, centred "opening" view for [tier]: the chest plays its
 /// full animation on a dark stage, then the reward appears under it.
@@ -81,9 +80,6 @@ class _ChestOpenStageState extends ConsumerState<ChestOpenStage>
   }
 
   Future<void> _run(bool reduce) async {
-    // Give the Rive animation (preloaded by the chest screen) a moment, so
-    // the opening does not start on the picture film while it loads.
-    if (!reduce) await chestRiveReady(_style);
     if (!mounted) return;
     await _open.forward(from: 0);
     if (!mounted) return; // closed early: nothing was charged or paid
@@ -155,20 +151,12 @@ class _ChestOpenStageState extends ConsumerState<ChestOpenStage>
                             ),
                           ),
                           SizedBox(height: height * 0.10),
-                          // The Rive animation when this chest has one,
-                          // else the picture film.
-                          ChestRiveView(
+                          ChestOpenView(
+                            key: const Key('chest_stage_chest'),
                             style: style,
                             progress: _open,
                             height: height,
                             reduceMotion: AppMotion.reduceMotion(context),
-                            fallback: ChestOpenView(
-                              key: const Key('chest_stage_chest'),
-                              style: style,
-                              progress: _open,
-                              height: height,
-                              reduceMotion: AppMotion.reduceMotion(context),
-                            ),
                           ),
                           SizedBox(height: height * 0.10),
                           AnimatedSwitcher(

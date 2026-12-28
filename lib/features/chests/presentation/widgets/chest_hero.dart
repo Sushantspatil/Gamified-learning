@@ -40,11 +40,14 @@ class ChestHero extends StatefulWidget {
   State<ChestHero> createState() => _ChestHeroState();
 }
 
-class _ChestHeroState extends State<ChestHero>
-    with SingleTickerProviderStateMixin {
+class _ChestHeroState extends State<ChestHero> with TickerProviderStateMixin {
   late final AnimationController _float = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 2200),
+  );
+  late final AnimationController _rayRotate = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 24),
   );
   bool _started = false;
 
@@ -55,12 +58,14 @@ class _ChestHeroState extends State<ChestHero>
     _started = true;
     if (!AppMotion.reduceMotion(context)) {
       _float.repeat(reverse: true, count: 8);
+      _rayRotate.repeat(count: 10);
     }
   }
 
   @override
   void dispose() {
     _float.dispose();
+    _rayRotate.dispose();
     super.dispose();
   }
 
@@ -94,13 +99,17 @@ class _ChestHeroState extends State<ChestHero>
                       end: Alignment.bottomCenter,
                       fadeIn: false,
                       stops: const [0, 0.55, 0.75, 1],
-                      child: CustomPaint(
-                        painter: StageBackdropPainter(
-                          // A locked chest is lit more softly.
-                          widget.ready
-                              ? style.primary
-                              : style.primary.withValues(alpha: 0.55),
-                          centerY: 0.5,
+                      child: AnimatedBuilder(
+                        animation: _rayRotate,
+                        builder: (context, _) => CustomPaint(
+                          painter: StageBackdropPainter(
+                            // A locked chest is lit more softly.
+                            widget.ready
+                                ? style.primary
+                                : style.primary.withValues(alpha: 0.55),
+                            centerY: 0.5,
+                            rotation: _rayRotate.value * 2 * math.pi,
+                          ),
                         ),
                       ),
                     ),
@@ -229,14 +238,6 @@ class ChestArt extends StatelessWidget {
     required this.locked,
   });
 
-  // Keeps about a quarter of the colour.
-  static const _muted = ColorFilter.matrix(<double>[
-    0.5, 0.4, 0.1, 0, 0, //
-    0.3, 0.6, 0.1, 0, 0, //
-    0.3, 0.4, 0.3, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ]);
-
   @override
   Widget build(BuildContext context) {
     final image = Image.asset(
@@ -248,10 +249,7 @@ class ChestArt extends StatelessWidget {
       errorBuilder: (_, _, _) => SizedBox(height: height),
     );
     if (!locked) return image;
-    return ColorFiltered(
-      colorFilter: _muted,
-      child: Opacity(opacity: 0.8, child: image),
-    );
+    return Opacity(opacity: 0.92, child: image);
   }
 }
 

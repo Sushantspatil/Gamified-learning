@@ -11,8 +11,13 @@ import 'package:flutter/material.dart';
 class StageBackdropPainter extends CustomPainter {
   final Color accent;
   final double centerY;
+  final double rotation;
 
-  StageBackdropPainter(this.accent, {this.centerY = 0.52});
+  StageBackdropPainter(
+    this.accent, {
+    this.centerY = 0.52,
+    this.rotation = 0,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -27,7 +32,7 @@ class StageBackdropPainter extends CustomPainter {
         colors: [accent.withValues(alpha: 0.30), accent.withValues(alpha: 0)],
       ).createShader(Rect.fromCircle(center: center, radius: reach));
     for (var i = 0; i < rays; i++) {
-      final a = i * 2 * math.pi / rays;
+      final a = i * 2 * math.pi / rays + rotation;
       final path = Path()
         ..moveTo(center.dx, center.dy)
         ..lineTo(
@@ -66,5 +71,7 @@ class StageBackdropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(StageBackdropPainter old) =>
-      old.accent != accent || old.centerY != centerY;
+      old.accent != accent ||
+      old.centerY != centerY ||
+      old.rotation != rotation;
 }
