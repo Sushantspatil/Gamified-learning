@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -106,6 +108,36 @@ class _FakeStreakRewards implements StreakRewardsRemoteDatasource {
       maxFreezes: current.maxFreezes,
       freezePriceGems: current.freezePriceGems,
     );
+  }
+}
+
+/// The server had already paid this reward (for example from another phone).
+class _AlreadyClaimed extends _FakeStreakRewards {
+  _AlreadyClaimed(super.rewards);
+
+  @override
+  Future<void> claim(int days) async {
+    await super.claim(days);
+    throw const ValidationException('streak reward already claimed');
+  }
+}
+
+/// Answers only when [answer] is completed, so a second tap can land first.
+class _SlowStreakRewards extends _FakeStreakRewards {
+  _SlowStreakRewards(super.rewards);
+
+  final answer = Completer<void>();
+
+  @override
+  Future<void> claim(int days) async {
+    await super.claim(days);
+    await answer.future;
+  }
+
+  @override
+  Future<void> buyFreeze() async {
+    await super.buyFreeze();
+    await answer.future;
   }
 }
 
@@ -417,6 +449,114 @@ void main() {
       await tester.tap(find.byKey(const Key('buy_streak_freeze')));
       await _settle(tester);
       expect(find.text('not enough gems').hitTestable(), findsOneWidget);
+    });
+  });
+
+  StreakRewards ready() => StreakRewards(
+    currentStreak: 3,
+    milestones: [_m(3, 20, reached: true), _m(7, 50)],
+  );
+
+  /// The message is on top where the player can see it, and not in a snackbar
+  /// underneath the sheet.
+  void expectShown(String message) {
+    expect(find.text(message).hitTestable(), findsOneWidget);
+    expect(find.byType(SnackBar), findsNothing);
+  }
+
+  group('messages inside the sheet', () {
+    testWidgets('a bought freeze is confirmed', (tester) async {
+      await _show(tester, _FakeStreakRewards(_withFreezes()));
+      await _openStreakSheet(tester);
+      await tester.tap(find.byKey(const Key('buy_streak_freeze')));
+      await _settle(tester);
+      expectShown('Streak freeze added!');
+    });
+
+    testWidgets('a collected reward is confirmed', (tester) async {
+      await _show(tester, _FakeStreakRewards(ready()));
+      await _openStreakSheet(tester);
+      await tester.tap(find.byKey(const Key('collect_streak_3')));
+      await _settle(tester);
+      expectShown('+20 coins collected!');
+    });
+
+    testWidgets('a purchase that cannot reach the server', (tester) async {
+      final fake = _FakeStreakRewards(_withFreezes())
+        ..buyError = const NetworkException('offline');
+      await _show(tester, fake);
+      await _openStreakSheet(tester);
+      await tester.tap(find.byKey(const Key('buy_streak_freeze')));
+      await _settle(tester);
+      expectShown('Could not buy a streak freeze. Please try again.');
+      expect(find.text('Streak freezes: 0 of 2'), findsOneWidget);
+      expect(find.byKey(const Key('buy_streak_freeze')), findsOneWidget);
+    });
+
+    testWidgets('a claim that cannot reach the server', (tester) async {
+      final fake = _FakeStreakRewards(ready())
+        ..claimError = const NetworkException('offline');
+      await _show(tester, fake);
+      await _openStreakSheet(tester);
+      await tester.tap(find.byKey(const Key('collect_streak_3')));
+      await _settle(tester);
+      expectShown('Could not collect the reward. Please try again.');
+      expect(find.byKey(const Key('collect_streak_3')), findsOneWidget);
+    });
+
+    testWidgets('a reward already claimed shows as claimed', (tester) async {
+      await _show(tester, _AlreadyClaimed(ready()));
+      await _openStreakSheet(tester);
+      await tester.tap(find.byKey(const Key('collect_streak_3')));
+      await _settle(tester);
+      expectShown('streak reward already claimed');
+      expect(find.byKey(const Key('collect_streak_3')), findsNothing);
+    });
+
+    testWidgets('is in view on a short phone', (tester) async {
+      final fake = _FakeStreakRewards(_withFreezes())
+        ..buyError = const ValidationException('not enough gems');
+      await _show(tester, fake);
+      tester.view.physicalSize = const Size(720, 1280);
+      await _settle(tester);
+      await _openStreakSheet(tester);
+      final buy = find.byKey(const Key('buy_streak_freeze'));
+      await tester.ensureVisible(buy);
+      await _settle(tester);
+      await tester.tap(buy);
+      await _settle(tester);
+      expectShown('not enough gems');
+      expect(tester.takeException(), isNull);
+    });
+  });
+
+  group('repeated taps', () {
+    testWidgets('buy one freeze', (tester) async {
+      final fake = _SlowStreakRewards(_withFreezes());
+      await _show(tester, fake);
+      await _openStreakSheet(tester);
+      final buy = find.byKey(const Key('buy_streak_freeze'));
+      await tester.tap(buy);
+      await tester.pump();
+      await tester.tap(buy);
+      await tester.pump();
+      fake.answer.complete();
+      await _settle(tester);
+      expect(fake.buys, 1);
+    });
+
+    testWidgets('claim a reward once', (tester) async {
+      final fake = _SlowStreakRewards(ready());
+      await _show(tester, fake);
+      await _openStreakSheet(tester);
+      final collect = find.byKey(const Key('collect_streak_3'));
+      await tester.tap(collect);
+      await tester.pump();
+      await tester.tap(collect);
+      await tester.pump();
+      fake.answer.complete();
+      await _settle(tester);
+      expect(fake.claims, [3]);
     });
   });
 
