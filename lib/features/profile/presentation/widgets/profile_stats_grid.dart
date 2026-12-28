@@ -8,6 +8,8 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/animated_count_text.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/currency_icon.dart';
+import '../../../../shared/widgets/live_streak_fire.dart';
 
 /// Four numbers that matter, as tiles: streak, coins, gems and level. Coins
 /// and gems open the wallet.
@@ -35,7 +37,7 @@ class ProfileStatsGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _StatTile(
-                icon: Icons.local_fire_department_rounded,
+                customIcon: LiveStreakFire(size: 26, lit: streak > 0),
                 color: AppColors.streakFire,
                 value: streak,
                 label: 'Day streak',
@@ -44,7 +46,7 @@ class ProfileStatsGrid extends StatelessWidget {
             const SizedBox(width: AppSpacing.ms),
             Expanded(
               child: _StatTile(
-                icon: Icons.monetization_on_rounded,
+                customIcon: const SkillverseCoinIcon(size: 24),
                 color: AppColors.coinGold,
                 value: coins,
                 label: 'Coins',
@@ -58,7 +60,7 @@ class ProfileStatsGrid extends StatelessWidget {
           children: [
             Expanded(
               child: _StatTile(
-                icon: Icons.diamond_rounded,
+                customIcon: const SkillverseGemIcon(size: 24),
                 color: AppColors.gemCyan,
                 value: gems,
                 label: 'Gems',
@@ -82,14 +84,16 @@ class ProfileStatsGrid extends StatelessWidget {
 }
 
 class _StatTile extends StatelessWidget {
-  final IconData icon;
+  final IconData? icon;
+  final Widget? customIcon;
   final Color color;
   final int value;
   final String label;
   final VoidCallback? onTap;
 
   const _StatTile({
-    required this.icon,
+    this.icon,
+    this.customIcon,
     required this.color,
     required this.value,
     required this.label,
@@ -115,7 +119,7 @@ class _StatTile extends StatelessWidget {
               color: color.withValues(alpha: 0.16),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: color, size: 22),
+            child: customIcon ?? Icon(icon, color: color, size: 22),
           ),
           const SizedBox(width: AppSpacing.ms),
           Expanded(

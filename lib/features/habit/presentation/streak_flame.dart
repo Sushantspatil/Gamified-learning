@@ -5,6 +5,7 @@ import '../../../app/theme/app_colors.dart';
 import '../../../app/theme/app_theme_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/animated_count_text.dart';
+import '../../../shared/widgets/live_streak_fire.dart';
 
 /// The streak as a big flame with the day count beside it. The flame pops in
 /// with a bounce (and the number counts up) whenever the screen appears, so
@@ -44,25 +45,7 @@ class StreakFlame extends StatelessWidget {
                 ],
               ),
             ),
-          ShaderMask(
-            shaderCallback: (bounds) => LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: lit
-                  ? const [
-                      Color(0xFFFF3D00),
-                      AppColors.streakFire,
-                      AppColors.accentGold,
-                    ]
-                  : [colors.textSecondary, colors.textSecondary],
-            ).createShader(bounds),
-            blendMode: BlendMode.srcIn,
-            child: const Icon(
-              Icons.local_fire_department_rounded,
-              size: 68,
-              color: Colors.white,
-            ),
-          ),
+          LiveStreakFire(size: 68, lit: lit),
         ],
       ),
     );
