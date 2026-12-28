@@ -23,36 +23,49 @@ class _StreakRewardsStripState extends ConsumerState<StreakRewardsStrip> {
   bool _collecting = false;
   bool _buying = false;
 
+  /// The outcome of the last claim or purchase. Shown here, inside the sheet: a
+  /// snackbar would appear on the screen behind it, where nobody can see it.
+  String? _message;
+  final _messageKey = GlobalKey();
+
+  void _showMessage(String message) {
+    setState(() => _message = message);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final shown = _messageKey.currentContext;
+      if (shown == null) return;
+      Scrollable.ensureVisible(
+        shown,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd,
+      );
+    });
+  }
+
   Future<void> _buyFreeze() async {
     if (_buying) return;
-    setState(() => _buying = true);
+    setState(() {
+      _buying = true;
+      _message = null;
+    });
     final problem = await ref
         .read(streakRewardsControllerProvider.notifier)
         .buyFreeze();
     if (!mounted) return;
     setState(() => _buying = false);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(problem ?? 'Streak freeze added!')),
-      );
+    _showMessage(problem ?? 'Streak freeze added!');
   }
 
   Future<void> _collect(StreakMilestone milestone) async {
     if (_collecting) return;
-    setState(() => _collecting = true);
+    setState(() {
+      _collecting = true;
+      _message = null;
+    });
     final problem = await ref
         .read(streakRewardsControllerProvider.notifier)
         .claim(milestone.days);
     if (!mounted) return;
     setState(() => _collecting = false);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(problem ?? '${milestone.rewardLabel} collected!'),
-        ),
-      );
+    _showMessage(problem ?? '${milestone.rewardLabel} collected!');
   }
 
   @override
@@ -170,6 +183,21 @@ class _StreakRewardsStripState extends ConsumerState<StreakRewardsStrip> {
             if (rewards.freezesEnabled) ...[
               const SizedBox(height: AppSpacing.md),
               _FreezeRow(rewards: rewards, buying: _buying, onBuy: _buyFreeze),
+            ],
+            if (_message != null) ...[
+              const SizedBox(height: AppSpacing.md),
+              Semantics(
+                key: _messageKey,
+                liveRegion: true,
+                child: Text(
+                  _message!,
+                  key: const Key('streak_message'),
+                  textAlign: TextAlign.center,
+                  style: context.appTextStyles.labelLarge.copyWith(
+                    color: colors.textPrimary,
+                  ),
+                ),
+              ),
             ],
           ],
         ),
