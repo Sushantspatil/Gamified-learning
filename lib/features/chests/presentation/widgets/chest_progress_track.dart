@@ -127,11 +127,13 @@ class _Segment extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final trackColor = isDark ? colors.surfaceElevated : const Color(0xFFE2E8F0);
 
     Widget bar(double fill) => DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(height / 2),
-        color: Color.lerp(colors.surfaceElevated, color, fill),
+        color: Color.lerp(trackColor, color, fill),
         boxShadow: fill > 0.5
             ? [
                 BoxShadow(
@@ -169,7 +171,7 @@ class _MiniChest extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Opacity(
-      opacity: earned ? 1 : 0.45,
+      opacity: earned ? 1 : 0.85,
       child: Image.asset(
         style.frameAsset(ChestFrame.closed),
         height: height,

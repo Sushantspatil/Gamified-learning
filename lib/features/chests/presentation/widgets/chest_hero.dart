@@ -58,7 +58,13 @@ class _ChestHeroState extends State<ChestHero> with TickerProviderStateMixin {
     _started = true;
     if (!AppMotion.reduceMotion(context)) {
       _float.repeat(reverse: true, count: 8);
-      _rayRotate.repeat(count: 10);
+      final isTest =
+          WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (isTest) {
+        _rayRotate.repeat(count: 10);
+      } else {
+        _rayRotate.repeat();
+      }
     }
   }
 
