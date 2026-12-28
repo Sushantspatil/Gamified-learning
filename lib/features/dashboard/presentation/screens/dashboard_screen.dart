@@ -6,7 +6,6 @@ import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/feature_flags.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
-import '../../../../app/theme/app_elevation.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -18,12 +17,9 @@ import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_progress_bar.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
-import '../../../chapters/domain/entities/topic.dart';
-import '../../../chapters/presentation/providers/chapter_providers.dart';
 import '../../../daily_missions/domain/entities/daily_mission.dart';
 import '../../../daily_missions/presentation/providers/daily_mission_providers.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
-import '../../../questions/domain/entities/question.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
 import '../../../multiplayer/presentation/providers/multiplayer_providers.dart';
 import '../../../profile/presentation/avatar_catalog.dart';
@@ -115,17 +111,6 @@ class DashboardScreen extends ConsumerWidget {
               const _ScreenPadding(child: NextStepCard()),
               const SizedBox(height: AppSpacing.lg),
               _ScreenPadding(
-                child: _SelectedPathDashboardSections(
-                  selectedPathId: selectedPathId,
-                  pathsAsync: pathsAsync,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _ScreenPadding(
-                child: _QuickPracticeSection(selectedPathId: selectedPathId),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _ScreenPadding(
                 child: _WhiteQuickTilesRow(
                   streakAsync: streakAsync,
                   rewards: rewards,
@@ -143,109 +128,6 @@ class DashboardScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-}
-
-class _SelectedPathDashboardSections extends ConsumerWidget {
-  final String? selectedPathId;
-  final AsyncValue<List<LearningPath>> pathsAsync;
-
-  const _SelectedPathDashboardSections({
-    required this.selectedPathId,
-    required this.pathsAsync,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return pathsAsync.when(
-      loading: () =>
-          const _DashboardLoadingCard(label: 'Loading learning path'),
-      error: (error, stackTrace) => const _DashboardMessageCard(
-        message: 'Could not load your learning path.',
-      ),
-      data: (paths) {
-        final path = _selectedPath(paths, selectedPathId);
-        if (path == null || selectedPathId == null) {
-          return _ChoosePathCard(
-            onTap: () => context.go(RouteNames.learningPath),
-          );
-        }
-
-        final chaptersAsync = ref.watch(chaptersProvider(selectedPathId!));
-
-        return chaptersAsync.when(
-          loading: () => _ContinueLearningCard(
-            title: path.title,
-            subtitle: path.description,
-            completedTopics: 0,
-            totalTopics: path.topicCount,
-            onTap: () => context.go(RouteNames.learningPath),
-          ),
-          error: (error, stackTrace) => _ContinueLearningCard(
-            title: path.title,
-            subtitle: path.description,
-            completedTopics: 0,
-            totalTopics: path.topicCount,
-            onTap: () => context.go(RouteNames.learningPath),
-          ),
-          data: (chapters) {
-            final chapter = chapters.isEmpty ? null : chapters.first;
-            if (chapter == null) {
-              return _ContinueLearningCard(
-                title: path.title,
-                subtitle: path.description,
-                completedTopics: 0,
-                totalTopics: path.topicCount,
-                onTap: () => context.go(RouteNames.learningPath),
-              );
-            }
-
-            final topicsAsync = ref.watch(topicsProvider(chapter.id));
-            return topicsAsync.when(
-              loading: () => _ContinueLearningCard(
-                title: path.title,
-                subtitle: chapter.title,
-                completedTopics: 0,
-                totalTopics: chapter.topicCount,
-                onTap: () => context.push(RouteNames.subjectLearnPath(path.id)),
-              ),
-              error: (error, stackTrace) => _ContinueLearningCard(
-                title: path.title,
-                subtitle: chapter.title,
-                completedTopics: 0,
-                totalTopics: chapter.topicCount,
-                onTap: () => context.push(RouteNames.subjectLearnPath(path.id)),
-              ),
-              data: (topics) {
-                final topic =
-                    _firstIncompleteTopic(topics) ??
-                    (topics.isEmpty ? null : topics.first);
-                return _ContinueLearningCard(
-                  title: path.title,
-                  subtitle: topic == null
-                      ? chapter.title
-                      : '${chapter.title} - ${topic.title}',
-                  completedTopics: 0,
-                  totalTopics: chapter.topicCount,
-                  onTap: topic == null
-                      ? () => context.push(RouteNames.subjectLearnPath(path.id))
-                      : () => context.push(
-                          RouteNames.topicPath(chapter.id, topic.id),
-                        ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  LearningPath? _selectedPath(List<LearningPath> paths, String? id) {
-    for (final path in paths) {
-      if (path.id == id) return path;
-    }
-    return null;
   }
 }
 
@@ -482,154 +364,6 @@ class _MetricPill extends StatelessWidget {
 
     if (tooltip == null) return pressable;
     return Tooltip(message: tooltip!, child: pressable);
-  }
-}
-
-class _ContinueLearningCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final int completedTopics;
-  final int totalTopics;
-  final VoidCallback onTap;
-
-  const _ContinueLearningCard({
-    required this.title,
-    required this.subtitle,
-    required this.completedTopics,
-    required this.totalTopics,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final progress = totalTopics == 0 ? 0.0 : completedTopics / totalTopics;
-    final percent = (progress * 100).round();
-
-    return AppPressable(
-      onTap: onTap,
-      borderRadius: AppDimensions.radiusLg,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [colors.primary, colors.violet],
-          ),
-          borderRadius: AppDimensions.radiusLg,
-          boxShadow: AppElevation.shadows(colors, 2),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -4,
-              bottom: -6,
-              child: Icon(
-                Icons.library_books_outlined,
-                color: colors.primaryForeground.withValues(alpha: 0.22),
-                size: 90,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 86),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'CONTINUE LEARNING',
-                    style: AppTypography.badge.copyWith(
-                      color: colors.primaryForeground.withValues(alpha: 0.82),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.appTextStyles.titleLarge.copyWith(
-                      color: colors.primaryForeground,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.primaryForeground.withValues(alpha: 0.82),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '$completedTopics of $totalTopics topics',
-                          style: context.appTextStyles.labelSmall.copyWith(
-                            color: colors.primaryForeground.withValues(
-                              alpha: 0.86,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '$percent%',
-                        style: context.appTextStyles.labelSmall.copyWith(
-                          color: colors.primaryForeground,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  AppProgressBar(
-                    value: progress,
-                    height: 5,
-                    accentColor: colors.primaryForeground,
-                    trackColor: colors.primaryForeground.withValues(
-                      alpha: 0.26,
-                    ),
-                    semanticLabel: 'Continue learning progress',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.primaryForeground,
-                      borderRadius: AppDimensions.radiusCircular,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Continue',
-                            style: context.appTextStyles.labelLarge.copyWith(
-                              color: colors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: colors.primary,
-                            size: 17,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -980,7 +714,7 @@ class _SubjectsSection extends ConsumerWidget {
           child: _SectionHeader(
             title: 'Your subjects',
             trailing: TextButton(
-              onPressed: () => context.go(RouteNames.learningPath),
+              onPressed: () => context.go(RouteNames.practice),
               child: const Text('See all'),
             ),
           ),
@@ -1018,7 +752,9 @@ class _SubjectsSection extends ConsumerWidget {
                     path: path,
                     accent: accent,
                     isSelected: path.id == selectedPathId,
-                    onTap: () => context.push(RouteNames.subjectPath(path.id)),
+                    onTap: () => context.push(
+                      RouteNames.playSetupPath(subjectId: path.id),
+                    ),
                   );
                 },
               ),
@@ -1134,196 +870,6 @@ class _SubjectProgressCard extends StatelessWidget {
       LearningPathDifficulty.intermediate => 'Growing',
       LearningPathDifficulty.advanced => 'Advanced',
     };
-  }
-}
-
-class _QuickPracticeSection extends ConsumerWidget {
-  final String? selectedPathId;
-
-  const _QuickPracticeSection({required this.selectedPathId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _SectionHeader(title: 'Quick practice'),
-        const SizedBox(height: AppSpacing.sm),
-        _QuickPracticeCards(selectedPathId: selectedPathId),
-      ],
-    );
-  }
-}
-
-class _QuickPracticeCards extends ConsumerWidget {
-  final String? selectedPathId;
-
-  const _QuickPracticeCards({required this.selectedPathId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (selectedPathId == null) {
-      // Nothing chosen yet: the cards lead to choosing a subject instead of
-      // sitting there looking switched off.
-      void pick() => context.go(RouteNames.learningPath);
-      return _QuickPracticeRow(onQuiz: pick, onSuddenDeath: pick);
-    }
-
-    final chaptersAsync = ref.watch(chaptersProvider(selectedPathId!));
-    return chaptersAsync.when(
-      loading: () => const _QuickPracticeRow(),
-      error: (error, stackTrace) => const _DashboardMessageCard(
-        message: 'Quick practice is unavailable.',
-      ),
-      data: (chapters) {
-        final chapter = chapters.isEmpty ? null : chapters.first;
-        if (chapter == null) {
-          return const _DashboardMessageCard(
-            message: 'No practice topics available.',
-          );
-        }
-
-        final topicsAsync = ref.watch(topicsProvider(chapter.id));
-        return topicsAsync.when(
-          loading: () => const _QuickPracticeRow(),
-          error: (error, stackTrace) => const _DashboardMessageCard(
-            message: 'Quick practice is unavailable.',
-          ),
-          data: (topics) {
-            final topic =
-                _firstIncompleteTopic(topics) ??
-                (topics.isEmpty ? null : topics.first);
-            return _QuickPracticeRow(
-              onQuiz: topic == null
-                  ? null
-                  : () => context.push(
-                      RouteNames.subjectPlayPath(selectedPathId!),
-                    ),
-              // Like the quiz card, it opens the Play screen (with Sudden Death
-              // already chosen) instead of jumping straight into a game.
-              onSuddenDeath: topic == null
-                  ? null
-                  : () => context.push(
-                      RouteNames.playSetupPath(
-                        subjectId: selectedPathId,
-                        quizType: QuestionType.suddenDeath,
-                      ),
-                    ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _QuickPracticeRow extends StatelessWidget {
-  final VoidCallback? onQuiz;
-  final VoidCallback? onSuddenDeath;
-
-  const _QuickPracticeRow({this.onQuiz, this.onSuddenDeath});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _QuickPracticeCard(
-              icon: Icons.quiz_rounded,
-              title: 'Quick quiz',
-              subtitle: '10 questions',
-              accent: colors.primary,
-              onTap: onQuiz,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.ms),
-          Expanded(
-            child: _QuickPracticeCard(
-              icon: Icons.bolt_rounded,
-              title: 'Sudden death',
-              subtitle: 'Beat the clock',
-              accent: AppColors.streakFire,
-              onTap: onSuddenDeath,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickPracticeCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final VoidCallback? onTap;
-
-  const _QuickPracticeCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final enabled = onTap != null;
-
-    return AppPressable(
-      onTap: onTap,
-      borderRadius: AppDimensions.radiusCard,
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Opacity(
-          opacity: enabled ? 1 : 0.62,
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: accent, size: 24),
-              ),
-              const SizedBox(width: AppSpacing.ms),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appTextStyles.labelLarge.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appTextStyles.labelSmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
   }
 }
 
@@ -1550,52 +1096,6 @@ class _SectionHeader extends StatelessWidget {
 
 /// Shown when no learning path has been chosen yet: one clear next step
 /// instead of an empty message.
-class _ChoosePathCard extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _ChoosePathCard({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    return AppPressable(
-      key: const Key('choose_path_card'),
-      onTap: onTap,
-      borderRadius: AppDimensions.radiusCard,
-      child: AppCard(
-        padding: AppSpacing.paddingMd,
-        variant: AppCardVariant.tinted,
-        tintColor: colors.primary,
-        child: Row(
-          children: [
-            Icon(Icons.explore_rounded, color: colors.primary, size: 30),
-            const SizedBox(width: AppSpacing.ms),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pick your first subject',
-                    style: context.appTextStyles.labelLarge,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Choose a learning path to unlock goals and practice.',
-                    style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: colors.textSecondary),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class _DashboardLoadingCard extends StatelessWidget {
   final String label;
 
@@ -1630,13 +1130,6 @@ class _DashboardMessageCard extends StatelessWidget {
       child: Text(message, style: context.appTextStyles.bodyMedium),
     );
   }
-}
-
-Topic? _firstIncompleteTopic(List<Topic> topics) {
-  for (final topic in topics) {
-    if (!topic.isCompleted) return topic;
-  }
-  return null;
 }
 
 Color _subjectAccentColor(BuildContext context, int index) {

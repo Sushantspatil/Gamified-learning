@@ -85,8 +85,9 @@ void main() {
       expect(find.byTooltip('Wallet'), findsOneWidget);
       expect(find.byTooltip('Shop'), findsOneWidget);
       expect(find.byKey(const Key('mascot_play')), findsOneWidget);
-      // no path chosen: a clear next step, not an empty message
-      expect(find.byKey(const Key('choose_path_card')), findsOneWidget);
+      // Pick your first subject and Quick practice are intentionally absent
+      expect(find.byKey(const Key('choose_path_card')), findsNothing);
+      expect(find.text('Quick practice'), findsNothing);
       expect(find.text('No learning path selected.'), findsNothing);
 
       // scroll through the whole page: nothing overflows on the way
@@ -115,27 +116,4 @@ void main() {
     expect(box.right, 360);
     expect(tester.takeException(), isNull);
   });
-  for (final sudden in [false, true]) {
-    testWidgets(
-      '${sudden ? 'Sudden death' : 'Quick quiz'} opens the Play screen',
-      (tester) async {
-        await _show(
-          tester,
-          prefs: {StorageKeys.selectedLearningPathId: 'accounting'},
-        );
-        await tester.dragUntilVisible(
-          find.text(sudden ? 'Sudden death' : 'Quick quiz'),
-          find.byType(ListView).first,
-          const Offset(0, -200),
-        );
-        await tester.tap(find.text(sudden ? 'Sudden death' : 'Quick quiz'));
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        final shown = tester.widget<Text>(find.byKey(const Key('play'))).data!;
-        expect(shown, contains('subjectId=accounting'));
-        expect(shown.contains('quizType=suddenDeath'), sudden);
-      },
-    );
-  }
 }
