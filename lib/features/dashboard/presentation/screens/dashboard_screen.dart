@@ -16,6 +16,7 @@ import '../../../../shared/widgets/animated_count_text.dart';
 import '../../../../shared/widgets/app_avatar.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/currency_icon.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../chests/presentation/chest_style.dart';
@@ -194,8 +195,7 @@ class _ProfileHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   _MetricPill(
-                    icon: Icons.monetization_on_rounded,
-                    iconColor: AppColors.coinGold,
+                    iconWidget: const SkillverseCoinIcon(size: 17),
                     value: coins,
                     semanticLabel: 'Coins',
                     tooltip: 'Wallet',
@@ -203,8 +203,7 @@ class _ProfileHeader extends StatelessWidget {
                   ),
                   const SizedBox(width: AppSpacing.xs),
                   _MetricPill(
-                    icon: Icons.diamond,
-                    iconColor: AppColors.gemCyan,
+                    iconWidget: const SkillverseGemIcon(size: 17),
                     value: gems,
                     semanticLabel: 'Gems',
                     tooltip: 'Shop',
@@ -288,16 +287,14 @@ class _LevelAvatar extends StatelessWidget {
 }
 
 class _MetricPill extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final Widget iconWidget;
   final int value;
   final String semanticLabel;
   final String? tooltip;
   final VoidCallback? onTap;
 
   const _MetricPill({
-    required this.icon,
-    required this.iconColor,
+    required this.iconWidget,
     required this.value,
     required this.semanticLabel,
     this.tooltip,
@@ -326,7 +323,7 @@ class _MetricPill extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: iconColor, size: 15),
+              iconWidget,
               const SizedBox(width: 4),
               AnimatedCountText(
                 value: value,

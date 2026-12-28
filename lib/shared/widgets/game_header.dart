@@ -7,6 +7,7 @@ import '../../app/theme/app_spacing.dart';
 import '../../app/theme/app_theme_colors.dart';
 import '../../app/theme/app_typography.dart';
 import 'app_progress_bar.dart';
+import 'currency_icon.dart';
 
 /// The header every game mode shares: the mode's name on the left, the coin
 /// balance and the question counter on the right, and a thin progress bar
@@ -132,11 +133,7 @@ class _CoinBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
-            Icons.monetization_on_rounded,
-            color: AppColors.coinGold,
-            size: 16,
-          ),
+          const SkillverseCoinIcon(size: 16),
           const SizedBox(width: 4),
           AnimatedSwitcher(
             duration: AppMotion.duration(context, AppMotion.fast),

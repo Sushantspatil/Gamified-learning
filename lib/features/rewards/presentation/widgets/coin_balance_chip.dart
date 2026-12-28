@@ -6,6 +6,7 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../shared/widgets/currency_icon.dart';
 import '../../application/rewards_controller.dart';
 
 /// The shared coin balance, shown at the top of every rewards screen.
@@ -31,11 +32,7 @@ class CoinBalanceChip extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.monetization_on_rounded,
-                size: 20,
-                color: AppColors.coinGold,
-              ),
+              const SkillverseCoinIcon(size: 20),
               const SizedBox(width: AppSpacing.xs + 2),
               Text(
                 '$coins',
@@ -78,7 +75,7 @@ class GemBalanceChip extends ConsumerWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.diamond_rounded, size: 20, color: gemColor),
+              const SkillverseGemIcon(size: 20),
               const SizedBox(width: AppSpacing.xs + 2),
               Text(
                 '$gems',
