@@ -792,7 +792,7 @@ class _PlayModeChooserView extends StatelessWidget {
                 title: 'PRACTICE',
                 subtitle:
                     'Sharpen your skills at your own pace across all the game modes.',
-                imagePath: 'assets/images/play/practice_card.jpg',
+                imagePath: 'assets/images/play/practice_card.webp',
                 borderColor: colors.secondary,
                 onTap: onSelectPractice,
               ),
@@ -804,7 +804,7 @@ class _PlayModeChooserView extends StatelessWidget {
                 title: 'MULTIPLAYER',
                 subtitle:
                     'Compete live with friends or your class and earn podium rank & XP.',
-                imagePath: 'assets/images/play/multiplayer_card.jpg',
+                imagePath: 'assets/images/play/multiplayer_card.webp',
                 borderColor: AppColors.coinGold,
                 // badge: 'LIVE',
                 onTap: onSelectMultiplayer,
@@ -1338,13 +1338,13 @@ class _SelectableQuizModeCard extends StatelessWidget {
 String _modeArtworkPath(QuestionType mode) {
   switch (mode) {
     case QuestionType.mcq:
-      return 'assets/images/play/mode_mcq.jpg';
+      return 'assets/images/play/mode_mcq.webp';
     case QuestionType.matchTheFollowing:
-      return 'assets/images/play/mode_match.jpg';
+      return 'assets/images/play/mode_match.webp';
     case QuestionType.sortItRight:
-      return 'assets/images/play/mode_sort.jpg';
+      return 'assets/images/play/mode_sort.webp';
     case QuestionType.suddenDeath:
-      return 'assets/images/play/mode_sudden_death.jpg';
+      return 'assets/images/play/mode_sudden_death.webp';
   }
 }
 
