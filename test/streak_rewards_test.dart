@@ -169,13 +169,23 @@ Future<void> _show(WidgetTester tester, _FakeStreakRewards fake) async {
   }
 }
 
-Future<void> _scrollToStreak(WidgetTester tester) async {
+/// The streak rewards live in a sheet, opened from the dashboard's streak tile.
+Future<void> _openStreakSheet(WidgetTester tester) async {
+  final tile = find.byWidgetPredicate(
+    (w) =>
+        w is Image &&
+        w.image is AssetImage &&
+        (w.image as AssetImage).assetName == 'assets/icons/quick_streak.png',
+  );
   await tester.dragUntilVisible(
-    find.text('Your streak'),
+    tile,
     find.byType(ListView).first,
-    const Offset(0, -300),
+    const Offset(0, -200),
   );
   await tester.pump(const Duration(milliseconds: 300));
+  await tester.tap(tile);
+  await _settle(tester);
+  expect(find.text('Your streak'), findsOneWidget);
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -297,7 +307,7 @@ void main() {
           StreakRewards(currentStreak: 5, milestones: [_m(7, 50)]),
         ),
       );
-      await _scrollToStreak(tester);
+      await _openStreakSheet(tester);
       expect(find.byKey(const Key('streak_freezes_label')), findsNothing);
       expect(find.byKey(const Key('buy_streak_freeze')), findsNothing);
     });
@@ -305,7 +315,7 @@ void main() {
     testWidgets('shows the count and buys one', (tester) async {
       final fake = _FakeStreakRewards(_withFreezes(freezes: 0));
       await _show(tester, fake);
-      await _scrollToStreak(tester);
+      await _openStreakSheet(tester);
 
       expect(find.text('Streak freezes: 0 of 2'), findsOneWidget);
       expect(find.text('Get one: 10 gems'), findsOneWidget);
@@ -321,7 +331,7 @@ void main() {
 
     testWidgets('at the maximum there is no buy button', (tester) async {
       await _show(tester, _FakeStreakRewards(_withFreezes(freezes: 2)));
-      await _scrollToStreak(tester);
+      await _openStreakSheet(tester);
       expect(find.text('Streak freezes: 2 of 2'), findsOneWidget);
       expect(find.byKey(const Key('buy_streak_freeze')), findsNothing);
     });
@@ -332,7 +342,7 @@ void main() {
           'not enough gems: a streak freeze costs 10',
         );
       await _show(tester, fake);
-      await _scrollToStreak(tester);
+      await _openStreakSheet(tester);
 
       await tester.tap(find.byKey(const Key('buy_streak_freeze')));
       await _settle(tester);
@@ -350,7 +360,7 @@ void main() {
     tester,
   ) async {
     await _show(tester, _FakeStreakRewards(null));
-    await _scrollToStreak(tester);
+    await _openStreakSheet(tester);
     expect(find.byKey(const Key('streak_rewards_strip')), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -365,11 +375,49 @@ void main() {
         ),
       ),
     );
-    await _scrollToStreak(tester);
+    await _openStreakSheet(tester);
     expect(find.byKey(const Key('streak_rewards_strip')), findsOneWidget);
     expect(find.text('2 more days for +50 coins'), findsOneWidget);
     expect(find.byKey(const Key('collect_streak_7')), findsNothing);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('one day short of a reward says "1 more day"', (tester) async {
+    await _show(
+      tester,
+      _FakeStreakRewards(
+        StreakRewards(currentStreak: 6, milestones: [_m(7, 50)]),
+      ),
+    );
+    await _openStreakSheet(tester);
+    expect(find.text('1 more day for +50 coins'), findsOneWidget);
+    expect(find.byKey(const Key('collect_streak_7')), findsNothing);
+  });
+
+  group('messages can be seen', () {
+    testWidgets('control: a message is visible with no sheet open', (
+      tester,
+    ) async {
+      final fake = _FakeStreakRewards(
+        StreakRewards(currentStreak: 3, milestones: [_m(3, 20, reached: true)]),
+      );
+      await _show(tester, fake);
+      await tester.tap(find.byKey(const Key('next_step_action')));
+      await _settle(tester);
+      expect(find.text('+20 coins collected!').hitTestable(), findsOneWidget);
+    });
+
+    testWidgets('a refused freeze purchase is visible over the sheet', (
+      tester,
+    ) async {
+      final fake = _FakeStreakRewards(_withFreezes())
+        ..buyError = const ValidationException('not enough gems');
+      await _show(tester, fake);
+      await _openStreakSheet(tester);
+      await tester.tap(find.byKey(const Key('buy_streak_freeze')));
+      await _settle(tester);
+      expect(find.text('not enough gems').hitTestable(), findsOneWidget);
+    });
   });
 
   testWidgets('a reached reward can be collected once', (tester) async {
@@ -384,7 +432,7 @@ void main() {
       ),
     );
     await _show(tester, fake);
-    await _scrollToStreak(tester);
+    await _openStreakSheet(tester);
 
     // The home screen's next-step card offers the same reward, so it shows twice.
     expect(find.text('7-day streak reward'), findsWidgets);
@@ -412,7 +460,7 @@ void main() {
             'streak milestone not reached yet',
           );
     await _show(tester, fake);
-    await _scrollToStreak(tester);
+    await _openStreakSheet(tester);
 
     await tester.tap(find.byKey(const Key('collect_streak_3')));
     await _settle(tester);
@@ -434,7 +482,7 @@ void main() {
         ),
       ),
     );
-    await _scrollToStreak(tester);
+    await _openStreakSheet(tester);
     expect(
       find.text('All streak rewards collected. Keep it going!'),
       findsOneWidget,
