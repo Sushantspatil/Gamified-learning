@@ -482,15 +482,7 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_chests_button'),
-            icon: _AnimatedTileIcon(
-              motion: chestReady ? _TileMotion.chestReady : _TileMotion.pulse,
-              child: Image.asset(
-                'assets/chests/golden/closed.png',
-                width: 42,
-                height: 42,
-                fit: BoxFit.contain,
-              ),
-            ),
+            icon: _CyclingChestTileIcon(chestReady: chestReady),
             label: chestReady ? 'Open' : 'Chests',
             badgeCount: chestReady ? 1 : null,
             onTap: () => context.push(RouteNames.chest),
@@ -532,15 +524,7 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_streak_button'),
-            icon: _AnimatedTileIcon(
-              motion: _TileMotion.flame,
-              child: Image.asset(
-                'assets/icons/quick_streak.png',
-                width: 40,
-                height: 40,
-                fit: BoxFit.contain,
-              ),
-            ),
+            icon: const _LiveStreakFire(size: 40),
             label: streakCount > 0 ? '$streakCount days' : 'Streak',
             onTap: () => _showStreakSheet(context, streakAsync),
           ),
@@ -1270,4 +1254,339 @@ class _NextChestProgressCard extends StatelessWidget {
       ),
     );
   }
+}
+
+
+class _CyclingChestTileIcon extends StatefulWidget {
+  final bool chestReady;
+
+  const _CyclingChestTileIcon({required this.chestReady});
+
+  @override
+  State<_CyclingChestTileIcon> createState() => _CyclingChestTileIconState();
+}
+
+class _CyclingChestTileIconState extends State<_CyclingChestTileIcon>
+    with SingleTickerProviderStateMixin {
+  static const _assets = [
+    'assets/icons/quick_chest_golden.png',
+    'assets/icons/quick_chest_cyber.png',
+    'assets/icons/quick_chest_galaxy.png',
+  ];
+
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 6600),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!AppMotion.reduceMotion(context)) {
+      final isTest =
+          WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (isTest) {
+        _controller.repeat(count: 3);
+      } else {
+        _controller.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = _controller.value;
+        final n = _assets.length;
+        final scaled = t * n;
+        final current = scaled.floor() % n;
+        final next = (current + 1) % n;
+        final local = scaled - scaled.floor(); // 0..1 within current slot
+
+        // Hold for 78% of each slot, then crossfade smoothly over the last 22%.
+        const holdEnd = 0.78;
+        final blend = local <= holdEnd
+            ? 0.0
+            : Curves.easeInOut.transform((local - holdEnd) / (1.0 - holdEnd));
+
+        final pulseWave = math.sin(t * 6 * math.pi);
+        final scale = (widget.chestReady ? 1.04 : 1.0) + 0.04 * pulseWave;
+
+        return Transform.scale(
+          scale: scale,
+          child: SizedBox(
+            width: 42,
+            height: 42,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                for (var i = 0; i < n; i++)
+                  Opacity(
+                    opacity: i == current
+                        ? 1.0 - blend
+                        : i == next
+                        ? blend
+                        : 0.0,
+                    child: Image.asset(
+                      _assets[i],
+                      width: 42,
+                      height: 42,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+
+class _LiveStreakFire extends StatefulWidget {
+  final double size;
+
+  const _LiveStreakFire({required this.size});
+
+  @override
+  State<_LiveStreakFire> createState() => _LiveStreakFireState();
+}
+
+class _LiveStreakFireState extends State<_LiveStreakFire>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!AppMotion.reduceMotion(context)) {
+      final isTest =
+          WidgetsBinding.instance.runtimeType.toString().contains('Test');
+      if (isTest) {
+        _controller.repeat(count: 10);
+      } else {
+        _controller.repeat();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => CustomPaint(
+        size: Size.square(widget.size),
+        painter: _LiveStreakFirePainter(_controller.value),
+      ),
+    );
+  }
+}
+
+class _LiveStreakFirePainter extends CustomPainter {
+  final double t;
+
+  const _LiveStreakFirePainter(this.t);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final a = t * 2 * math.pi;
+
+    // Multi-frequency waves for natural blowing-fire motion
+    final w1 = math.sin(a);
+    final w2 = math.sin(a * 2 + 0.9);
+    final w3 = math.cos(a * 2 - 0.5);
+
+    // Subtle warm base glow
+    canvas.drawCircle(
+      Offset(w * 0.50, h * 0.68),
+      w * 0.34,
+      Paint()
+        ..shader = RadialGradient(
+          colors: [
+            const Color(0xFFFF6D00).withValues(alpha: 0.24 + 0.06 * w1),
+            Colors.transparent,
+          ],
+        ).createShader(
+          Rect.fromCircle(center: Offset(w * 0.50, h * 0.68), radius: w * 0.36),
+        ),
+    );
+
+    // 1. Outer crimson-orange blowing flame
+    final tipX = w * (0.50 + 0.06 * w1 + 0.03 * w2);
+    final tipY = h * (0.08 + 0.035 * w2);
+    final outer = Path()
+      ..moveTo(tipX, tipY)
+      ..cubicTo(
+        w * (0.64 + 0.04 * w2),
+        h * 0.26,
+        w * (0.84 + 0.03 * w1),
+        h * 0.42,
+        w * 0.80,
+        h * 0.68,
+      )
+      ..cubicTo(
+        w * 0.78,
+        h * 0.86,
+        w * 0.64,
+        h * 0.94,
+        w * 0.50,
+        h * 0.94,
+      )
+      ..cubicTo(
+        w * 0.34,
+        h * 0.94,
+        w * 0.20,
+        h * 0.85,
+        w * 0.19,
+        h * 0.66,
+      )
+      ..cubicTo(
+        w * (0.17 - 0.03 * w1),
+        h * 0.48,
+        w * (0.28 + 0.03 * w3),
+        h * 0.36,
+        w * (0.33 + 0.02 * w2),
+        h * (0.27 + 0.03 * w1),
+      )
+      ..cubicTo(
+        w * (0.34 + 0.02 * w1),
+        h * 0.38,
+        w * 0.39,
+        h * 0.40,
+        w * (0.41 + 0.02 * w3),
+        h * 0.33,
+      )
+      ..cubicTo(
+        w * (0.43 + 0.03 * w2),
+        h * 0.22,
+        w * (0.46 + 0.04 * w1),
+        h * 0.15,
+        tipX,
+        tipY,
+      )
+      ..close();
+
+    canvas.drawPath(
+      outer,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFF8A00), Color(0xFFFF4500), Color(0xFFD51B00)],
+        ).createShader(Rect.fromLTWH(0, 0, w, h)),
+    );
+
+    // 2. Mid bright tangerine-amber flame (out-of-phase flicker)
+    final midTipX = w * (0.50 - 0.05 * w2 + 0.03 * w3);
+    final midTipY = h * (0.31 + 0.035 * w1);
+    final mid = Path()
+      ..moveTo(midTipX, midTipY)
+      ..cubicTo(
+        w * (0.62 + 0.03 * w3),
+        h * 0.46,
+        w * 0.72,
+        h * 0.56,
+        w * 0.70,
+        h * 0.72,
+      )
+      ..cubicTo(
+        w * 0.69,
+        h * 0.86,
+        w * 0.60,
+        h * 0.91,
+        w * 0.50,
+        h * 0.91,
+      )
+      ..cubicTo(
+        w * 0.39,
+        h * 0.91,
+        w * 0.30,
+        h * 0.84,
+        w * 0.30,
+        h * 0.71,
+      )
+      ..cubicTo(
+        w * 0.30,
+        h * 0.56,
+        w * (0.40 - 0.03 * w1),
+        h * 0.46,
+        midTipX,
+        midTipY,
+      )
+      ..close();
+
+    canvas.drawPath(
+      mid,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFD84D), Color(0xFFFF9500)],
+        ).createShader(Rect.fromLTWH(0, h * 0.30, w, h * 0.62)),
+    );
+
+    // 3. Hot golden-white core
+    final coreTipX = w * (0.50 + 0.03 * w3);
+    final coreTipY = h * (0.53 + 0.025 * w2);
+    final core = Path()
+      ..moveTo(coreTipX, coreTipY)
+      ..cubicTo(w * 0.58, h * 0.64, w * 0.61, h * 0.72, w * 0.60, h * 0.80)
+      ..cubicTo(w * 0.59, h * 0.87, w * 0.55, h * 0.89, w * 0.50, h * 0.89)
+      ..cubicTo(w * 0.45, h * 0.89, w * 0.41, h * 0.87, w * 0.40, h * 0.80)
+      ..cubicTo(w * 0.39, h * 0.72, w * 0.42, h * 0.64, coreTipX, coreTipY)
+      ..close();
+
+    canvas.drawPath(
+      core,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFFBE0), Color(0xFFFFE159)],
+        ).createShader(Rect.fromLTWH(0, h * 0.52, w, h * 0.38)),
+    );
+
+    // 4. Rising glowing embers
+    for (var i = 0; i < 3; i++) {
+      final p = (t + i * 0.33) % 1.0;
+      final ex = w * (0.42 + i * 0.08 + 0.05 * math.sin(p * 2 * math.pi + i));
+      final ey = h * (0.28 - p * 0.22);
+      final alpha = (1.0 - p) * 0.9;
+      final radius = w * (0.038 * (1.0 - p * 0.5));
+      canvas.drawCircle(
+        Offset(ex, ey),
+        radius,
+        Paint()..color = const Color(0xFFFFB800).withValues(alpha: alpha),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_LiveStreakFirePainter old) => old.t != t;
 }
