@@ -149,22 +149,27 @@ class _ProfileHeader extends StatelessWidget {
     final colors = context.themeColors;
 
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        AppPressable(
+          key: const Key('compact_profile_header'),
+          onTap: onTap,
+          borderRadius: AppDimensions.radiusMd,
+          child: _LevelAvatar(avatarId: avatarId, level: level),
+        ),
+        const SizedBox(width: AppSpacing.ms),
         Expanded(
-          child: AppPressable(
-            key: const Key('compact_profile_header'),
-            onTap: onTap,
-            borderRadius: AppDimensions.radiusMd,
-            child: Row(
-              children: [
-                _LevelAvatar(avatarId: avatarId, level: level),
-                const SizedBox(width: AppSpacing.ms),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: AppPressable(
+                      onTap: onTap,
+                      borderRadius: AppDimensions.radiusSm,
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Flexible(
@@ -185,39 +190,43 @@ class _ProfileHeader extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        _subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: context.appTextStyles.labelSmall.copyWith(
-                          color: colors.textSecondary,
-                        ),
-                      ),
-                    ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  _MetricPill(
+                    icon: Icons.monetization_on_rounded,
+                    iconColor: AppColors.coinGold,
+                    value: coins,
+                    semanticLabel: 'Coins',
+                    tooltip: 'Wallet',
+                    onTap: () => context.push(RouteNames.wallet),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  _MetricPill(
+                    icon: Icons.diamond,
+                    iconColor: AppColors.gemCyan,
+                    value: gems,
+                    semanticLabel: 'Gems',
+                    tooltip: 'Shop',
+                    onTap: () => context.push(RouteNames.shop),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              GestureDetector(
+                onTap: onTap,
+                child: Text(
+                  _subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.appTextStyles.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(width: AppSpacing.sm),
-        _MetricPill(
-          icon: Icons.monetization_on_rounded,
-          iconColor: AppColors.coinGold,
-          value: coins,
-          semanticLabel: 'Coins',
-          tooltip: 'Wallet',
-          onTap: () => context.push(RouteNames.wallet),
-        ),
-        const SizedBox(width: AppSpacing.xs),
-        _MetricPill(
-          icon: Icons.diamond,
-          iconColor: AppColors.gemCyan,
-          value: gems,
-          semanticLabel: 'Gems',
-          tooltip: 'Shop',
-          onTap: () => context.push(RouteNames.shop),
         ),
       ],
     );
@@ -311,17 +320,19 @@ class _MetricPill extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs + 2,
+            vertical: 4,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: iconColor, size: 17),
+              Icon(icon, color: iconColor, size: 15),
               const SizedBox(width: 4),
               AnimatedCountText(
                 value: value,
-                style: context.appTextStyles.labelLarge,
+                style: context.appTextStyles.labelLarge.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ],
           ),
