@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -869,10 +871,7 @@ class _UniquePlayCard extends StatelessWidget {
             child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                imagePath,
-                fit: BoxFit.cover,
-              ),
+              _CardArtwork(imagePath),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -1268,10 +1267,7 @@ class _SelectableQuizModeCard extends StatelessWidget {
             child: Stack(
             fit: StackFit.expand,
             children: [
-              Image.asset(
-                _modeArtworkPath(mode),
-                fit: BoxFit.cover,
-              ),
+              _CardArtwork(_modeArtworkPath(mode)),
               DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -1432,4 +1428,38 @@ String _modeShortName(QuestionType mode) {
     QuestionType.sortItRight => 'Sort It Out',
     QuestionType.suddenDeath => 'Sudden Death',
   };
+}
+
+/// A card's artwork, decoded no larger than the card needs on this screen.
+/// The pictures are 864x1152; decoding them whole costs about 4 MB each.
+class _CardArtwork extends StatelessWidget {
+  static const int _sourceWidth = 864;
+  static const double _aspectRatio = 864 / 1152;
+
+  final String path;
+
+  const _CardArtwork(this.path);
+
+  @override
+  Widget build(BuildContext context) {
+    final pixelRatio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // BoxFit.cover scales to whichever side needs more pixels.
+        final width = math.max(
+          constraints.maxWidth,
+          constraints.maxHeight * _aspectRatio,
+        );
+        final pixels = width * pixelRatio;
+        return Image.asset(
+          path,
+          fit: BoxFit.cover,
+          gaplessPlayback: true,
+          cacheWidth: pixels.isFinite && pixels < _sourceWidth
+              ? math.max(1, pixels.ceil())
+              : null,
+        );
+      },
+    );
+  }
 }
