@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
-import '../../../../app/theme/app_colors.dart';
+import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/animated_count_text.dart';
 import '../../../../shared/widgets/app_button.dart';
+import '../../../../shared/widgets/currency_icon.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../providers/wallet_providers.dart';
-import '../widgets/transaction_tile.dart';
 
 class WalletScreen extends ConsumerWidget {
   const WalletScreen({super.key});
@@ -18,7 +19,6 @@ class WalletScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final balanceAsync = ref.watch(walletControllerProvider);
-    final historyAsync = ref.watch(transactionHistoryProvider);
     final colors = context.themeColors;
 
     return Scaffold(
@@ -47,14 +47,12 @@ class WalletScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     _BalanceStat(
-                      icon: Icons.monetization_on,
-                      color: AppColors.coinGold,
+                      icon: const SkillverseCoinIcon(size: 36),
                       label: 'Coins',
                       value: balance.coins,
                     ),
                     _BalanceStat(
-                      icon: Icons.diamond,
-                      color: AppColors.gemCyan,
+                      icon: const SkillverseGemIcon(size: 36),
                       label: 'Gems',
                       value: balance.gems,
                     ),
@@ -63,41 +61,15 @@ class WalletScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text(
-              'Transaction History',
-              style: context.appTextStyles.titleMedium,
+            AppButton(
+              label: 'Visit Shop',
+              onPressed: () => context.push(RouteNames.shop),
             ),
             const SizedBox(height: AppSpacing.sm),
-            historyAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Could not load transaction history.',
-                    style: context.appTextStyles.bodyMedium,
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  AppButton(
-                    label: 'Retry',
-                    onPressed: () => ref.invalidate(transactionHistoryProvider),
-                  ),
-                ],
-              ),
-              data: (transactions) {
-                if (transactions.isEmpty) {
-                  return Text(
-                    'No transactions yet.',
-                    style: context.appTextStyles.bodyMedium,
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final transaction in transactions)
-                      TransactionTile(transaction: transaction),
-                  ],
-                );
-              },
+            AppButton(
+              label: 'Open Chests',
+              variant: AppButtonVariant.secondary,
+              onPressed: () => context.push(RouteNames.chest),
             ),
           ],
         ),
@@ -107,14 +79,12 @@ class WalletScreen extends ConsumerWidget {
 }
 
 class _BalanceStat extends StatelessWidget {
-  final IconData icon;
-  final Color color;
+  final Widget icon;
   final String label;
   final int value;
 
   const _BalanceStat({
     required this.icon,
-    required this.color,
     required this.label,
     required this.value,
   });
@@ -123,7 +93,7 @@ class _BalanceStat extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Icon(icon, color: color, size: 28),
+        icon,
         const SizedBox(height: AppSpacing.xs),
         AnimatedCountText(
           value: value,

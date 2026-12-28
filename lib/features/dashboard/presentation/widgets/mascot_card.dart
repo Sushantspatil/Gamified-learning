@@ -85,6 +85,7 @@ class _MascotCardState extends State<MascotCard> {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final firstName = widget.displayName.trim().split(RegExp(r'\s+')).first;
     final message = MascotCard.messageFor(
       streak: widget.streak,
@@ -127,12 +128,18 @@ class _MascotCardState extends State<MascotCard> {
                   gradient: LinearGradient(
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
-                    stops: const [0.0, 0.42, 1.0],
-                    colors: [
-                      Colors.transparent,
-                      Colors.white.withValues(alpha: 0.35),
-                      Colors.white.withValues(alpha: 0.72),
-                    ],
+                    stops: const [0.0, 0.38, 1.0],
+                    colors: isDark
+                        ? [
+                            Colors.transparent,
+                            const Color(0xFF13112B).withValues(alpha: 0.58),
+                            const Color(0xFF100E24).withValues(alpha: 0.92),
+                          ]
+                        : [
+                            Colors.transparent,
+                            Colors.white.withValues(alpha: 0.38),
+                            Colors.white.withValues(alpha: 0.80),
+                          ],
                   ),
                 ),
               ),
@@ -183,7 +190,9 @@ class _MascotCardState extends State<MascotCard> {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: styles.headingSmall.copyWith(
-                            color: const Color(0xFF0F172A),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -194,7 +203,9 @@ class _MascotCardState extends State<MascotCard> {
                             message,
                             key: ValueKey(message),
                             style: styles.bodySmall.copyWith(
-                              color: const Color(0xFF334155),
+                              color: isDark
+                                  ? const Color(0xFFD6D3F5)
+                                  : const Color(0xFF334155),
                               fontWeight: FontWeight.w600,
                             ),
                           ),

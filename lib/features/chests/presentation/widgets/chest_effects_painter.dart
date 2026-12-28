@@ -53,6 +53,7 @@ class ChestEffectsPainter extends CustomPainter {
     _glow(canvas, origin, h, glow);
     if (reduceMotion) return;
 
+    _shockwave(canvas, origin, h, t);
     _rays(canvas, origin, h, burst, t);
     switch (style) {
       case ChestStyle.galaxy:
@@ -66,19 +67,45 @@ class ChestEffectsPainter extends CustomPainter {
 
   void _glow(Canvas canvas, Offset o, double h, double amount) {
     if (amount <= 0) return;
-    final r = h * (0.38 + 0.28 * amount);
+    final r = h * (0.42 + 0.36 * amount);
     canvas.drawCircle(
       o,
       r,
       Paint()
         ..shader = RadialGradient(
           colors: [
-            style.highlight.withValues(alpha: 0.85 * amount),
-            style.primary.withValues(alpha: 0.45 * amount),
+            style.highlight.withValues(alpha: 0.92 * amount),
+            style.primary.withValues(alpha: 0.50 * amount),
             style.primary.withValues(alpha: 0),
           ],
           stops: const [0.0, 0.45, 1.0],
         ).createShader(Rect.fromCircle(center: o, radius: r)),
+    );
+  }
+
+  void _shockwave(Canvas canvas, Offset o, double h, double t) {
+    final p = _ramp(t, 0.40, 0.72);
+    if (p <= 0 || p >= 1) return;
+    final eased = 1.0 - math.pow(1.0 - p, 3).toDouble();
+    final fade = (1.0 - p).clamp(0.0, 1.0);
+    final outerR = h * (0.18 + 0.72 * eased);
+    final innerR = outerR * 0.74;
+
+    canvas.drawCircle(
+      o,
+      outerR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 3.5 * fade + 0.5
+        ..color = style.highlight.withValues(alpha: 0.75 * fade),
+    );
+    canvas.drawCircle(
+      o,
+      innerR,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.0 * fade + 0.5
+        ..color = style.primary.withValues(alpha: 0.55 * fade),
     );
   }
 

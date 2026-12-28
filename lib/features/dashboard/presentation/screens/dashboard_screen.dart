@@ -1,33 +1,30 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/motion/app_motion.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../core/constants/feature_flags.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
-import '../../../../app/theme/app_elevation.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/animated_count_text.dart';
 import '../../../../shared/widgets/app_avatar.dart';
-import '../../../../shared/widgets/app_badge.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
-import '../../../../shared/widgets/app_progress_bar.dart';
+import '../../../../shared/widgets/currency_icon.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
-import '../../../chapters/domain/entities/topic.dart';
-import '../../../chapters/presentation/providers/chapter_providers.dart';
-import '../../../daily_missions/domain/entities/daily_mission.dart';
-import '../../../daily_missions/presentation/providers/daily_mission_providers.dart';
-import '../../../learning_paths/domain/entities/learning_path.dart';
-import '../../../questions/domain/entities/question.dart';
-import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
+import '../../../chests/presentation/chest_style.dart';
+import '../../../chests/presentation/widgets/chest_progress_track.dart';
 import '../../../multiplayer/presentation/providers/multiplayer_providers.dart';
 import '../../../profile/presentation/avatar_catalog.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
+import '../../../rewards/domain/rewards_models.dart';
 import '../../../streaks/domain/entities/streak.dart';
 import '../../../streaks/presentation/widgets/streak_rewards_strip.dart';
 import '../../../streaks/presentation/widgets/streak_week_row.dart';
@@ -50,10 +47,6 @@ class DashboardScreen extends ConsumerWidget {
     final profile = ref.watch(profileControllerProvider).valueOrNull;
     final wallet = ref.watch(walletControllerProvider).valueOrNull;
     final streakAsync = ref.watch(streakControllerProvider);
-    final selectedPathId = ref
-        .watch(selectedLearningPathControllerProvider)
-        .valueOrNull;
-    final pathsAsync = ref.watch(learningPathsProvider);
     final rewards = ref.watch(rewardsProvider);
 
     return ReminderHost(
@@ -72,7 +65,6 @@ class DashboardScreen extends ConsumerWidget {
                   classLevel: profile?.classLevel,
                   board: profile?.board,
                   level: profile?.level ?? 1,
-                  streak: streakAsync.valueOrNull?.currentStreak ?? 0,
                   coins: wallet?.coins ?? 0,
                   gems: wallet?.gems ?? 0,
                   onTap: () => context.go(RouteNames.profile),
@@ -115,28 +107,14 @@ class DashboardScreen extends ConsumerWidget {
               const _ScreenPadding(child: NextStepCard()),
               const SizedBox(height: AppSpacing.lg),
               _ScreenPadding(
-                child: _SelectedPathDashboardSections(
-                  selectedPathId: selectedPathId,
-                  pathsAsync: pathsAsync,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.lg),
-              _ScreenPadding(
-                child: _QuickPracticeSection(selectedPathId: selectedPathId),
-              ),
-              const SizedBox(height: AppSpacing.md),
-              _ScreenPadding(
                 child: _WhiteQuickTilesRow(
                   streakAsync: streakAsync,
                   rewards: rewards,
                 ),
               ),
               const SizedBox(height: AppSpacing.lg),
-              // Left out when there are no goals; it carries its own gap.
-              const _ScreenPadding(child: _DailyGoalSection()),
-              _SubjectsSection(
-                pathsAsync: pathsAsync,
-                selectedPathId: selectedPathId,
+              _ScreenPadding(
+                child: _NextChestProgressCard(rewards: rewards),
               ),
             ],
           ),
@@ -146,116 +124,12 @@ class DashboardScreen extends ConsumerWidget {
   }
 }
 
-class _SelectedPathDashboardSections extends ConsumerWidget {
-  final String? selectedPathId;
-  final AsyncValue<List<LearningPath>> pathsAsync;
-
-  const _SelectedPathDashboardSections({
-    required this.selectedPathId,
-    required this.pathsAsync,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return pathsAsync.when(
-      loading: () =>
-          const _DashboardLoadingCard(label: 'Loading learning path'),
-      error: (error, stackTrace) => const _DashboardMessageCard(
-        message: 'Could not load your learning path.',
-      ),
-      data: (paths) {
-        final path = _selectedPath(paths, selectedPathId);
-        if (path == null || selectedPathId == null) {
-          return _ChoosePathCard(
-            onTap: () => context.go(RouteNames.learningPath),
-          );
-        }
-
-        final chaptersAsync = ref.watch(chaptersProvider(selectedPathId!));
-
-        return chaptersAsync.when(
-          loading: () => _ContinueLearningCard(
-            title: path.title,
-            subtitle: path.description,
-            completedTopics: 0,
-            totalTopics: path.topicCount,
-            onTap: () => context.go(RouteNames.learningPath),
-          ),
-          error: (error, stackTrace) => _ContinueLearningCard(
-            title: path.title,
-            subtitle: path.description,
-            completedTopics: 0,
-            totalTopics: path.topicCount,
-            onTap: () => context.go(RouteNames.learningPath),
-          ),
-          data: (chapters) {
-            final chapter = chapters.isEmpty ? null : chapters.first;
-            if (chapter == null) {
-              return _ContinueLearningCard(
-                title: path.title,
-                subtitle: path.description,
-                completedTopics: 0,
-                totalTopics: path.topicCount,
-                onTap: () => context.go(RouteNames.learningPath),
-              );
-            }
-
-            final topicsAsync = ref.watch(topicsProvider(chapter.id));
-            return topicsAsync.when(
-              loading: () => _ContinueLearningCard(
-                title: path.title,
-                subtitle: chapter.title,
-                completedTopics: 0,
-                totalTopics: chapter.topicCount,
-                onTap: () => context.push(RouteNames.subjectLearnPath(path.id)),
-              ),
-              error: (error, stackTrace) => _ContinueLearningCard(
-                title: path.title,
-                subtitle: chapter.title,
-                completedTopics: 0,
-                totalTopics: chapter.topicCount,
-                onTap: () => context.push(RouteNames.subjectLearnPath(path.id)),
-              ),
-              data: (topics) {
-                final topic =
-                    _firstIncompleteTopic(topics) ??
-                    (topics.isEmpty ? null : topics.first);
-                return _ContinueLearningCard(
-                  title: path.title,
-                  subtitle: topic == null
-                      ? chapter.title
-                      : '${chapter.title} - ${topic.title}',
-                  completedTopics: 0,
-                  totalTopics: chapter.topicCount,
-                  onTap: topic == null
-                      ? () => context.push(RouteNames.subjectLearnPath(path.id))
-                      : () => context.push(
-                          RouteNames.topicPath(chapter.id, topic.id),
-                        ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
-  }
-
-  LearningPath? _selectedPath(List<LearningPath> paths, String? id) {
-    for (final path in paths) {
-      if (path.id == id) return path;
-    }
-    return null;
-  }
-}
-
 class _ProfileHeader extends StatelessWidget {
   final String displayName;
   final String avatarId;
   final String? classLevel;
   final String? board;
   final int level;
-  final int streak;
   final int coins;
   final int gems;
   final VoidCallback onTap;
@@ -266,7 +140,6 @@ class _ProfileHeader extends StatelessWidget {
     this.classLevel,
     this.board,
     required this.level,
-    required this.streak,
     required this.coins,
     required this.gems,
     required this.onTap,
@@ -276,89 +149,83 @@ class _ProfileHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         AppPressable(
           key: const Key('compact_profile_header'),
           onTap: onTap,
           borderRadius: AppDimensions.radiusMd,
-          child: Row(
+          child: _LevelAvatar(avatarId: avatarId, level: level),
+        ),
+        const SizedBox(width: AppSpacing.ms),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
             children: [
-              _LevelAvatar(avatarId: avatarId, level: level),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Flexible(
-                          child: Text(
-                            displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: context.appTextStyles.titleLarge,
+              Row(
+                children: [
+                  Expanded(
+                    child: AppPressable(
+                      onTap: onTap,
+                      borderRadius: AppDimensions.radiusSm,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: context.appTextStyles.titleMedium.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
-                        ),
-                        const SizedBox(width: AppSpacing.xs),
-                        Icon(
-                          Icons.waving_hand_outlined,
-                          color: colors.warning,
-                          size: 18,
-                        ),
-                      ],
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.waving_hand_outlined,
+                            color: colors.warning,
+                            size: 16,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: AppSpacing.xs),
-                    AppBadge(
-                      label: _subtitle,
-                      variant: AppBadgeVariant.primary,
-                      maxLines: 1,
-                    ),
-                  ],
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  _MetricPill(
+                    iconWidget: const SkillverseCoinIcon(size: 17),
+                    value: coins,
+                    semanticLabel: 'Coins',
+                    tooltip: 'Wallet',
+                    onTap: () => context.push(RouteNames.wallet),
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  _MetricPill(
+                    iconWidget: const SkillverseGemIcon(size: 17),
+                    value: gems,
+                    semanticLabel: 'Gems',
+                    tooltip: 'Shop',
+                    onTap: () => context.push(RouteNames.shop),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 3),
+              GestureDetector(
+                onTap: onTap,
+                child: Text(
+                  _subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.appTextStyles.labelSmall.copyWith(
+                    color: colors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ],
           ),
-        ),
-        const SizedBox(height: AppSpacing.ms),
-        Row(
-          children: [
-            Expanded(
-              child: _MetricPill(
-                icon: Icons.local_fire_department,
-                iconColor: AppColors.streakFire,
-                value: streak,
-                semanticLabel: 'Current streak',
-                tooltip: 'Leaderboard',
-                onTap: () => context.go(RouteNames.leaderboard),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _MetricPill(
-                icon: Icons.monetization_on_rounded,
-                iconColor: AppColors.coinGold,
-                value: coins,
-                semanticLabel: 'Coins',
-                tooltip: 'Wallet',
-                onTap: () => context.push(RouteNames.wallet),
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: _MetricPill(
-                icon: Icons.diamond,
-                iconColor: AppColors.gemCyan,
-                value: gems,
-                semanticLabel: 'Gems',
-                tooltip: 'Shop',
-                onTap: () => context.push(RouteNames.shop),
-              ),
-            ),
-          ],
         ),
       ],
     );
@@ -420,16 +287,14 @@ class _LevelAvatar extends StatelessWidget {
 }
 
 class _MetricPill extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final Widget iconWidget;
   final int value;
   final String semanticLabel;
   final String? tooltip;
   final VoidCallback? onTap;
 
   const _MetricPill({
-    required this.icon,
-    required this.iconColor,
+    required this.iconWidget,
     required this.value,
     required this.semanticLabel,
     this.tooltip,
@@ -452,20 +317,18 @@ class _MetricPill extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(
             horizontal: AppSpacing.sm,
-            vertical: AppSpacing.xs + 2,
+            vertical: 4,
           ),
           child: Row(
+            mainAxisSize: MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: iconColor, size: 18),
-              const SizedBox(width: AppSpacing.xs),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: AnimatedCountText(
-                    value: value,
-                    style: context.appTextStyles.labelLarge,
-                  ),
+              iconWidget,
+              const SizedBox(width: 4),
+              AnimatedCountText(
+                value: value,
+                style: context.appTextStyles.labelLarge.copyWith(
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
@@ -482,154 +345,6 @@ class _MetricPill extends StatelessWidget {
 
     if (tooltip == null) return pressable;
     return Tooltip(message: tooltip!, child: pressable);
-  }
-}
-
-class _ContinueLearningCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final int completedTopics;
-  final int totalTopics;
-  final VoidCallback onTap;
-
-  const _ContinueLearningCard({
-    required this.title,
-    required this.subtitle,
-    required this.completedTopics,
-    required this.totalTopics,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final progress = totalTopics == 0 ? 0.0 : completedTopics / totalTopics;
-    final percent = (progress * 100).round();
-
-    return AppPressable(
-      onTap: onTap,
-      borderRadius: AppDimensions.radiusLg,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [colors.primary, colors.violet],
-          ),
-          borderRadius: AppDimensions.radiusLg,
-          boxShadow: AppElevation.shadows(colors, 2),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -4,
-              bottom: -6,
-              child: Icon(
-                Icons.library_books_outlined,
-                color: colors.primaryForeground.withValues(alpha: 0.22),
-                size: 90,
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.only(right: 86),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'CONTINUE LEARNING',
-                    style: AppTypography.badge.copyWith(
-                      color: colors.primaryForeground.withValues(alpha: 0.82),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.appTextStyles.titleLarge.copyWith(
-                      color: colors.primaryForeground,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.primaryForeground.withValues(alpha: 0.82),
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '$completedTopics of $totalTopics topics',
-                          style: context.appTextStyles.labelSmall.copyWith(
-                            color: colors.primaryForeground.withValues(
-                              alpha: 0.86,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '$percent%',
-                        style: context.appTextStyles.labelSmall.copyWith(
-                          color: colors.primaryForeground,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.xs),
-                  AppProgressBar(
-                    value: progress,
-                    height: 5,
-                    accentColor: colors.primaryForeground,
-                    trackColor: colors.primaryForeground.withValues(
-                      alpha: 0.26,
-                    ),
-                    semanticLabel: 'Continue learning progress',
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: colors.primaryForeground,
-                      borderRadius: AppDimensions.radiusCircular,
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.sm,
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Continue',
-                            style: context.appTextStyles.labelLarge.copyWith(
-                              color: colors.primary,
-                            ),
-                          ),
-                          const SizedBox(width: AppSpacing.xs),
-                          Icon(
-                            Icons.arrow_forward,
-                            color: colors.primary,
-                            size: 17,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
   }
 }
 
@@ -697,7 +412,10 @@ Future<void> _showStreakSheet(
                 ),
                 child: Column(
                   children: [
-                    StreakFlame(days: count),
+                    _AnimatedTileIcon(
+                      motion: _TileMotion.flame,
+                      child: StreakFlame(days: count),
+                    ),
                     const SizedBox(height: AppSpacing.md),
                     StreakWeekRow(currentStreak: count),
                     const SizedBox(height: AppSpacing.md),
@@ -720,611 +438,6 @@ Future<void> _showStreakSheet(
       ),
     ),
   );
-}
-
-class _DailyGoalSection extends ConsumerWidget {
-  const _DailyGoalSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final missionsAsync = ref.watch(dailyMissionsControllerProvider);
-
-    // With no goals there is nothing to show, so the section is left out
-    // (an empty card with a dead button looks broken).
-    return missionsAsync.when(
-      loading: () => const _SectionGap(
-        child: _DashboardLoadingCard(label: 'Loading daily goals'),
-      ),
-      error: (error, stackTrace) => const _SectionGap(
-        child: _DashboardMessageCard(message: 'Could not load today\'s goals.'),
-      ),
-      data: (missions) {
-        if (missions.isEmpty) return const SizedBox.shrink();
-        final completed = missions
-            .where((mission) => mission.isCompleted)
-            .length;
-        final total = missions.length;
-        final progress = total == 0 ? 0.0 : completed / total;
-        final readyToCollect = missions
-            .where((mission) => mission.canClaim)
-            .length;
-        final allCollected = missions.every((mission) => mission.claimed);
-        final footerText = readyToCollect > 0
-            ? (readyToCollect == 1
-                  ? '1 reward ready to collect'
-                  : '$readyToCollect rewards ready to collect')
-            : allCollected
-            ? 'All rewards collected. New goals tomorrow!'
-            : 'Finish goals to earn coins and gems';
-
-        return _SectionGap(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SectionHeader(
-                title: 'Today\'s goal',
-                trailing: Text(
-                  '$completed of $total',
-                  style: context.appTextStyles.labelSmall.copyWith(
-                    color: context.themeColors.textPrimary,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              AppCard(
-                padding: EdgeInsets.zero,
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(
-                        AppSpacing.md,
-                        AppSpacing.md,
-                        AppSpacing.md,
-                        0,
-                      ),
-                      child: AppProgressBar(
-                        value: progress,
-                        height: 6,
-                        semanticLabel: 'Today\'s goal progress',
-                      ),
-                    ),
-                    for (final mission in missions)
-                      _DailyMissionRow(mission: mission),
-                    const SizedBox(height: AppSpacing.md),
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppSpacing.md,
-                        vertical: AppSpacing.ms,
-                      ),
-                      decoration: BoxDecoration(
-                        color: context.themeColors.primary.withValues(
-                          alpha: 0.08,
-                        ),
-                        borderRadius: const BorderRadius.vertical(
-                          bottom: Radius.circular(
-                            AppDimensions.borderRadiusCard,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        footerText,
-                        textAlign: TextAlign.center,
-                        style: context.appTextStyles.labelLarge.copyWith(
-                          color: context.themeColors.primary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-}
-
-class _DailyMissionRow extends ConsumerStatefulWidget {
-  final DailyMission mission;
-
-  const _DailyMissionRow({required this.mission});
-
-  @override
-  ConsumerState<_DailyMissionRow> createState() => _DailyMissionRowState();
-}
-
-class _DailyMissionRowState extends ConsumerState<_DailyMissionRow> {
-  bool _collecting = false;
-
-  Future<void> _collect() async {
-    if (_collecting) return;
-    final mission = widget.mission;
-    setState(() => _collecting = true);
-    final problem = await ref
-        .read(dailyMissionsControllerProvider.notifier)
-        .claim(mission.id);
-    if (!mounted) return;
-    setState(() => _collecting = false);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(problem ?? '${mission.rewardLabel} collected!')),
-      );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final mission = widget.mission;
-    final colors = context.themeColors;
-    final isCompleted = mission.isCompleted;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.md,
-        AppSpacing.md,
-        AppSpacing.md,
-        0,
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 24,
-            height: 24,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: isCompleted
-                  ? colors.warning.withValues(alpha: 0.14)
-                  : Colors.transparent,
-              border: Border.all(
-                color: isCompleted
-                    ? colors.warning.withValues(alpha: 0.45)
-                    : colors.borderStrong,
-              ),
-            ),
-            child: isCompleted
-                ? Icon(Icons.check, color: colors.warning, size: 16)
-                : null,
-          ),
-          const SizedBox(width: AppSpacing.ms),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  mission.title,
-                  softWrap: true,
-                  style: context.appTextStyles.bodyLarge.copyWith(
-                    decoration: isCompleted ? TextDecoration.lineThrough : null,
-                    decorationColor: colors.textSecondary,
-                    color: isCompleted
-                        ? colors.textSecondary
-                        : colors.textPrimary,
-                  ),
-                ),
-                if (!isCompleted)
-                  Text(
-                    '${mission.progressCount} of ${mission.targetCount}',
-                    style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          if (mission.canClaim)
-            AppPressable(
-              key: Key('collect_goal_${mission.id}'),
-              onTap: _collecting ? null : _collect,
-              borderRadius: AppDimensions.radiusCircular,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md,
-                  vertical: AppSpacing.xs,
-                ),
-                decoration: BoxDecoration(
-                  color: colors.primary,
-                  borderRadius: AppDimensions.radiusCircular,
-                ),
-                child: _collecting
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : Text(
-                        'Collect ${mission.rewardLabel}',
-                        style: context.appTextStyles.labelSmall.copyWith(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-              ),
-            )
-          else
-            Text(
-              mission.claimed ? 'Collected' : mission.rewardLabel,
-              style: context.appTextStyles.labelSmall.copyWith(
-                color: mission.claimed ? colors.success : colors.primary,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SubjectsSection extends ConsumerWidget {
-  final AsyncValue<List<LearningPath>> pathsAsync;
-  final String? selectedPathId;
-
-  const _SubjectsSection({
-    required this.pathsAsync,
-    required this.selectedPathId,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final scale = MediaQuery.textScalerOf(context).scale(1).clamp(1.0, 1.4);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _ScreenPadding(
-          child: _SectionHeader(
-            title: 'Your subjects',
-            trailing: TextButton(
-              onPressed: () => context.go(RouteNames.learningPath),
-              child: const Text('See all'),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        pathsAsync.when(
-          loading: () => const _ScreenPadding(
-            child: _DashboardLoadingCard(label: 'Loading subjects'),
-          ),
-          error: (error, stackTrace) => const _ScreenPadding(
-            child: _DashboardMessageCard(message: 'Could not load subjects.'),
-          ),
-          data: (paths) {
-            if (paths.isEmpty) {
-              return const _ScreenPadding(
-                child: _DashboardMessageCard(message: 'No subjects yet.'),
-              );
-            }
-
-            // The row runs to both screen edges, so a card cut off at the
-            // edge clearly says "scroll for more"; the first card still lines
-            // up with the rest of the screen.
-            return SizedBox(
-              height: 176 * scale,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: AppSpacing.horizontalScreen,
-                itemCount: paths.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: AppSpacing.md),
-                itemBuilder: (context, index) {
-                  final path = paths[index];
-                  final accent = _subjectAccentColor(context, index);
-                  return _SubjectProgressCard(
-                    path: path,
-                    accent: accent,
-                    isSelected: path.id == selectedPathId,
-                    onTap: () => context.push(RouteNames.subjectPath(path.id)),
-                  );
-                },
-              ),
-            );
-          },
-        ),
-      ],
-    );
-  }
-}
-
-class _SubjectProgressCard extends StatelessWidget {
-  final LearningPath path;
-  final Color accent;
-  final bool isSelected;
-  final VoidCallback onTap;
-
-  const _SubjectProgressCard({
-    required this.path,
-    required this.accent,
-    required this.isSelected,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    const progress = 0.0;
-
-    return SizedBox(
-      width: 255,
-      child: AppPressable(
-        onTap: onTap,
-        borderRadius: AppDimensions.radiusCard,
-        child: AppCard(
-          padding: AppSpacing.paddingMd,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    // Room for two lines whatever the title, so every card
-                    // lines up the same way.
-                    child: ConstrainedBox(
-                      constraints: BoxConstraints(
-                        minHeight: _titleBlockHeight(context),
-                      ),
-                      child: Text(
-                        path.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        softWrap: true,
-                        style: context.appTextStyles.titleMedium,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    isSelected ? Icons.my_location : Icons.folder_copy_outlined,
-                    color: accent,
-                    size: 20,
-                  ),
-                ],
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              Text(
-                '${path.topicCount} ${path.topicCount == 1 ? 'topic' : 'topics'}',
-                style: context.appTextStyles.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.ms),
-              Row(
-                children: [
-                  Expanded(
-                    child: AppProgressBar(
-                      value: progress,
-                      accentColor: accent,
-                      height: 5,
-                      semanticLabel: '${path.title} progress',
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                  Text(
-                    '${(progress * 100).round()}%',
-                    style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              AppBadge(
-                label: _difficultyLabel(path.difficulty),
-                variant: AppBadgeVariant.subjectAccent,
-                accentColor: accent,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  double _titleBlockHeight(BuildContext context) {
-    final style = context.appTextStyles.titleMedium;
-    final lineHeight = (style.fontSize ?? 18) * (style.height ?? 1.3);
-    return MediaQuery.textScalerOf(context).scale(lineHeight) * 2;
-  }
-
-  String _difficultyLabel(LearningPathDifficulty difficulty) {
-    return switch (difficulty) {
-      LearningPathDifficulty.beginner => 'Beginner',
-      LearningPathDifficulty.intermediate => 'Growing',
-      LearningPathDifficulty.advanced => 'Advanced',
-    };
-  }
-}
-
-class _QuickPracticeSection extends ConsumerWidget {
-  final String? selectedPathId;
-
-  const _QuickPracticeSection({required this.selectedPathId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const _SectionHeader(title: 'Quick practice'),
-        const SizedBox(height: AppSpacing.sm),
-        _QuickPracticeCards(selectedPathId: selectedPathId),
-      ],
-    );
-  }
-}
-
-class _QuickPracticeCards extends ConsumerWidget {
-  final String? selectedPathId;
-
-  const _QuickPracticeCards({required this.selectedPathId});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (selectedPathId == null) {
-      // Nothing chosen yet: the cards lead to choosing a subject instead of
-      // sitting there looking switched off.
-      void pick() => context.go(RouteNames.learningPath);
-      return _QuickPracticeRow(onQuiz: pick, onSuddenDeath: pick);
-    }
-
-    final chaptersAsync = ref.watch(chaptersProvider(selectedPathId!));
-    return chaptersAsync.when(
-      loading: () => const _QuickPracticeRow(),
-      error: (error, stackTrace) => const _DashboardMessageCard(
-        message: 'Quick practice is unavailable.',
-      ),
-      data: (chapters) {
-        final chapter = chapters.isEmpty ? null : chapters.first;
-        if (chapter == null) {
-          return const _DashboardMessageCard(
-            message: 'No practice topics available.',
-          );
-        }
-
-        final topicsAsync = ref.watch(topicsProvider(chapter.id));
-        return topicsAsync.when(
-          loading: () => const _QuickPracticeRow(),
-          error: (error, stackTrace) => const _DashboardMessageCard(
-            message: 'Quick practice is unavailable.',
-          ),
-          data: (topics) {
-            final topic =
-                _firstIncompleteTopic(topics) ??
-                (topics.isEmpty ? null : topics.first);
-            return _QuickPracticeRow(
-              onQuiz: topic == null
-                  ? null
-                  : () => context.push(
-                      RouteNames.subjectPlayPath(selectedPathId!),
-                    ),
-              // Like the quiz card, it opens the Play screen (with Sudden Death
-              // already chosen) instead of jumping straight into a game.
-              onSuddenDeath: topic == null
-                  ? null
-                  : () => context.push(
-                      RouteNames.playSetupPath(
-                        subjectId: selectedPathId,
-                        quizType: QuestionType.suddenDeath,
-                      ),
-                    ),
-            );
-          },
-        );
-      },
-    );
-  }
-}
-
-class _QuickPracticeRow extends StatelessWidget {
-  final VoidCallback? onQuiz;
-  final VoidCallback? onSuddenDeath;
-
-  const _QuickPracticeRow({this.onQuiz, this.onSuddenDeath});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Expanded(
-            child: _QuickPracticeCard(
-              icon: Icons.quiz_rounded,
-              title: 'Quick quiz',
-              subtitle: '10 questions',
-              accent: colors.primary,
-              onTap: onQuiz,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.ms),
-          Expanded(
-            child: _QuickPracticeCard(
-              icon: Icons.bolt_rounded,
-              title: 'Sudden death',
-              subtitle: 'Beat the clock',
-              accent: AppColors.streakFire,
-              onTap: onSuddenDeath,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _QuickPracticeCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final Color accent;
-  final VoidCallback? onTap;
-
-  const _QuickPracticeCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.accent,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final enabled = onTap != null;
-
-    return AppPressable(
-      onTap: onTap,
-      borderRadius: AppDimensions.radiusCard,
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        child: Opacity(
-          opacity: enabled ? 1 : 0.62,
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.16),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: accent, size: 24),
-              ),
-              const SizedBox(width: AppSpacing.ms),
-              Expanded(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appTextStyles.labelLarge.copyWith(
-                        color: colors.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      subtitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.appTextStyles.labelSmall.copyWith(
-                        color: colors.textSecondary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 /// Four floating-style white rounded-square quick tiles (Shop, Chests, Free
@@ -1352,8 +465,15 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_shop_button'),
-            icon: Icons.storefront_rounded,
-            iconColor: const Color(0xFF7C3AED),
+            icon: _AnimatedTileIcon(
+              motion: _TileMotion.bob,
+              child: Image.asset(
+                'assets/icons/quick_shop.png',
+                width: 40,
+                height: 40,
+                fit: BoxFit.contain,
+              ),
+            ),
             label: 'Shop',
             onTap: () => context.push(RouteNames.shop),
           ),
@@ -1362,8 +482,15 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_chests_button'),
-            icon: Icons.inventory_2_rounded,
-            iconColor: const Color(0xFFD97706),
+            icon: _AnimatedTileIcon(
+              motion: chestReady ? _TileMotion.chestReady : _TileMotion.pulse,
+              child: Image.asset(
+                'assets/chests/golden/closed.png',
+                width: 42,
+                height: 42,
+                fit: BoxFit.contain,
+              ),
+            ),
             label: chestReady ? 'Open' : 'Chests',
             badgeCount: chestReady ? 1 : null,
             onTap: () => context.push(RouteNames.chest),
@@ -1373,8 +500,29 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_spin_button'),
-            icon: Icons.casino_rounded,
-            iconColor: const Color(0xFFDB2777),
+            icon: SizedBox(
+              width: 42,
+              height: 42,
+              child: Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  _AnimatedTileIcon(
+                    motion: _TileMotion.spin,
+                    child: Image.asset(
+                      'assets/icons/quick_spin.png',
+                      width: 38,
+                      height: 38,
+                      fit: BoxFit.contain,
+                    ),
+                  ),
+                  const Positioned(
+                    top: -1,
+                    child: _SpinPointer(),
+                  ),
+                ],
+              ),
+            ),
             label: canSpin ? 'Free spin' : 'Spin',
             badgeCount: canSpin ? 1 : null,
             onTap: () => context.push(RouteNames.spinWheel),
@@ -1384,8 +532,15 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
         Expanded(
           child: _WhiteQuickTile(
             key: const Key('floating_streak_button'),
-            icon: Icons.local_fire_department_rounded,
-            iconColor: AppColors.streakFire,
+            icon: _AnimatedTileIcon(
+              motion: _TileMotion.flame,
+              child: Image.asset(
+                'assets/icons/quick_streak.png',
+                width: 40,
+                height: 40,
+                fit: BoxFit.contain,
+              ),
+            ),
             label: streakCount > 0 ? '$streakCount days' : 'Streak',
             onTap: () => _showStreakSheet(context, streakAsync),
           ),
@@ -1396,8 +551,7 @@ class _WhiteQuickTilesRow extends ConsumerWidget {
 }
 
 class _WhiteQuickTile extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
+  final Widget icon;
   final String label;
   final int? badgeCount;
   final VoidCallback onTap;
@@ -1405,7 +559,6 @@ class _WhiteQuickTile extends StatelessWidget {
   const _WhiteQuickTile({
     super.key,
     required this.icon,
-    required this.iconColor,
     required this.label,
     required this.onTap,
     this.badgeCount,
@@ -1415,6 +568,16 @@ class _WhiteQuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final tileColor = isDark
+        ? Colors.white
+        : Color.alphaBlend(
+            colors.primary.withValues(alpha: 0.10),
+            colors.surfaceElevated,
+          );
+    final tileBorder = isDark
+        ? colors.border.withValues(alpha: 0.35)
+        : colors.borderStrong.withValues(alpha: 0.75);
 
     return AppPressable(
       onTap: onTap,
@@ -1428,23 +591,16 @@ class _WhiteQuickTile extends StatelessWidget {
               Container(
                 width: 52,
                 height: 52,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: tileColor,
                   borderRadius: BorderRadius.circular(15),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.22),
-                      blurRadius: 12,
-                      offset: const Offset(0, 4),
-                    ),
-                    BoxShadow(
-                      color: iconColor.withValues(alpha: 0.16),
-                      blurRadius: 8,
-                      offset: const Offset(0, 2),
-                    ),
-                  ],
+                  border: Border.all(
+                    color: tileBorder,
+                    width: isDark ? 1 : 1.2,
+                  ),
                 ),
-                child: Icon(icon, color: iconColor, size: 28),
+                child: icon,
               ),
               if (badgeCount != null)
                 Positioned(
@@ -1458,12 +614,6 @@ class _WhiteQuickTile extends StatelessWidget {
                       color: const Color(0xFFEF4444),
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 1.8),
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFFEF4444).withValues(alpha: 0.45),
-                          blurRadius: 6,
-                        ),
-                      ],
                     ),
                     child: Text(
                       '$badgeCount',
@@ -1495,6 +645,131 @@ class _WhiteQuickTile extends StatelessWidget {
   }
 }
 
+class _SpinPointer extends StatelessWidget {
+  const _SpinPointer();
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size(12, 11),
+      painter: const _SpinPointerPainter(),
+    );
+  }
+}
+
+class _SpinPointerPainter extends CustomPainter {
+  const _SpinPointerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+    final path = Path()
+      ..moveTo(w * 0.14, h * 0.12)
+      ..lineTo(w * 0.86, h * 0.12)
+      ..lineTo(w * 0.50, h * 0.94)
+      ..close();
+
+    canvas.drawPath(
+      path,
+      Paint()..color = const Color(0xFFEF4444),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = const Color(0xFFFFD34A)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.6
+        ..strokeJoin = StrokeJoin.round,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+enum _TileMotion { bob, pulse, chestReady, spin, flame }
+
+class _AnimatedTileIcon extends StatefulWidget {
+  final _TileMotion motion;
+  final Widget child;
+
+  const _AnimatedTileIcon({required this.motion, required this.child});
+
+  @override
+  State<_AnimatedTileIcon> createState() => _AnimatedTileIconState();
+}
+
+class _AnimatedTileIconState extends State<_AnimatedTileIcon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.motion == _TileMotion.spin
+        ? const Duration(milliseconds: 5200)
+        : widget.motion == _TileMotion.flame
+        ? const Duration(milliseconds: 1600)
+        : const Duration(milliseconds: 2200),
+  );
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!AppMotion.reduceMotion(context)) {
+      _controller.repeat(count: 18);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final t = _controller.value;
+        final wave = math.sin(t * 2 * math.pi);
+        final wave2 = math.sin(t * 4 * math.pi + 0.8);
+
+        switch (widget.motion) {
+          case _TileMotion.bob:
+            return Transform.translate(
+              offset: Offset(0, -1.8 * wave),
+              child: Transform.rotate(angle: 0.03 * wave, child: child),
+            );
+          case _TileMotion.pulse:
+            return Transform.scale(scale: 1.0 + 0.045 * wave, child: child);
+          case _TileMotion.chestReady:
+            final wiggle = math.sin(t * 6 * math.pi) * 0.06;
+            return Transform.scale(
+              scale: 1.04 + 0.05 * wave,
+              child: Transform.rotate(angle: wiggle, child: child),
+            );
+          case _TileMotion.spin:
+            return Transform.rotate(angle: t * 2 * math.pi, child: child);
+          case _TileMotion.flame:
+            final scaleY = 1.0 + 0.07 * wave + 0.03 * wave2;
+            final scaleX = 1.0 - 0.035 * wave;
+            final sway = 0.045 * wave2;
+            return Transform(
+              alignment: Alignment.bottomCenter,
+              transform: Matrix4.diagonal3Values(scaleX, scaleY, 1.0)
+                ..rotateZ(sway),
+              child: child,
+            );
+        }
+      },
+    );
+  }
+}
+
 /// The side gutter of the screen. The page list itself has none, so a row can
 /// run to the screen edge.
 class _ScreenPadding extends StatelessWidget {
@@ -1506,147 +781,6 @@ class _ScreenPadding extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(padding: AppSpacing.horizontalScreen, child: child);
   }
-}
-
-/// Space below a section that may be left out: it goes with the section, so
-/// nothing is left over when the section is hidden.
-class _SectionGap extends StatelessWidget {
-  final Widget child;
-
-  const _SectionGap({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.lg),
-      child: child,
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  final String title;
-  final Widget? trailing;
-
-  const _SectionHeader({required this.title, this.trailing});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            title,
-            style: context.appTextStyles.titleMedium.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        ?trailing,
-      ],
-    );
-  }
-}
-
-/// Shown when no learning path has been chosen yet: one clear next step
-/// instead of an empty message.
-class _ChoosePathCard extends StatelessWidget {
-  final VoidCallback onTap;
-
-  const _ChoosePathCard({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    return AppPressable(
-      key: const Key('choose_path_card'),
-      onTap: onTap,
-      borderRadius: AppDimensions.radiusCard,
-      child: AppCard(
-        padding: AppSpacing.paddingMd,
-        variant: AppCardVariant.tinted,
-        tintColor: colors.primary,
-        child: Row(
-          children: [
-            Icon(Icons.explore_rounded, color: colors.primary, size: 30),
-            const SizedBox(width: AppSpacing.ms),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Pick your first subject',
-                    style: context.appTextStyles.labelLarge,
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Choose a learning path to unlock goals and practice.',
-                    style: context.appTextStyles.labelSmall.copyWith(
-                      color: colors.textSecondary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(Icons.chevron_right, color: colors.textSecondary),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _DashboardLoadingCard extends StatelessWidget {
-  final String label;
-
-  const _DashboardLoadingCard({required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Row(
-        children: [
-          const SizedBox(
-            width: 18,
-            height: 18,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(child: Text(label, style: context.appTextStyles.bodyMedium)),
-        ],
-      ),
-    );
-  }
-}
-
-class _DashboardMessageCard extends StatelessWidget {
-  final String message;
-
-  const _DashboardMessageCard({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return AppCard(
-      child: Text(message, style: context.appTextStyles.bodyMedium),
-    );
-  }
-}
-
-Topic? _firstIncompleteTopic(List<Topic> topics) {
-  for (final topic in topics) {
-    if (!topic.isCompleted) return topic;
-  }
-  return null;
-}
-
-Color _subjectAccentColor(BuildContext context, int index) {
-  final colors = context.themeColors;
-  final accents = [
-    colors.subjectAccountancy,
-    colors.subjectBusinessStudies,
-    colors.subjectEconomics,
-  ];
-  return accents[index % accents.length];
 }
 
 class _HomeHeroCarousel extends ConsumerStatefulWidget {
@@ -1805,6 +939,10 @@ class _CarouselBattleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final textStyles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final effectiveSubtitleColor = isDark
+        ? Color.lerp(subtitleColor, Colors.white, 0.38) ?? subtitleColor
+        : subtitleColor;
 
     return AppPressable(
       onTap: onTap,
@@ -1844,12 +982,19 @@ class _CarouselBattleCard extends StatelessWidget {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                     stops: const [0.0, 0.18, 0.38, 0.58],
-                    colors: [
-                      Colors.white,
-                      Colors.white.withValues(alpha: 0.92),
-                      Colors.white.withValues(alpha: 0.45),
-                      Colors.white.withValues(alpha: 0.0),
-                    ],
+                    colors: isDark
+                        ? [
+                            const Color(0xFF100E24),
+                            const Color(0xFF100E24).withValues(alpha: 0.92),
+                            const Color(0xFF13112B).withValues(alpha: 0.55),
+                            Colors.transparent,
+                          ]
+                        : [
+                            Colors.white,
+                            Colors.white.withValues(alpha: 0.92),
+                            Colors.white.withValues(alpha: 0.45),
+                            Colors.white.withValues(alpha: 0.0),
+                          ],
                   ),
                 ),
               ),
@@ -1866,13 +1011,22 @@ class _CarouselBattleCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.82),
+                          color: isDark
+                              ? const Color(0xFF151332).withValues(alpha: 0.86)
+                              : Colors.white.withValues(alpha: 0.82),
                           borderRadius: BorderRadius.circular(999),
+                          border: isDark
+                              ? Border.all(
+                                  color: colors.primary.withValues(alpha: 0.35),
+                                )
+                              : null,
                         ),
                         child: Text(
                           rightMeta,
                           style: textStyles.caption.copyWith(
-                            color: const Color(0xFF0F172A),
+                            color: isDark
+                                ? Colors.white
+                                : const Color(0xFF0F172A),
                             fontWeight: FontWeight.w700,
                           ),
                         ),
@@ -1923,7 +1077,9 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 title,
                                 style: textStyles.titleLarge.copyWith(
-                                  color: const Color(0xFF0F172A),
+                                  color: isDark
+                                      ? Colors.white
+                                      : const Color(0xFF0F172A),
                                   fontWeight: FontWeight.w800,
                                 ),
                                 maxLines: 1,
@@ -1933,7 +1089,7 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 subtitle,
                                 style: textStyles.caption.copyWith(
-                                  color: subtitleColor,
+                                  color: effectiveSubtitleColor,
                                   fontWeight: FontWeight.w800,
                                 ),
                                 maxLines: 1,
@@ -1943,7 +1099,9 @@ class _CarouselBattleCard extends StatelessWidget {
                               Text(
                                 description,
                                 style: textStyles.caption.copyWith(
-                                  color: Colors.black,
+                                  color: isDark
+                                      ? const Color(0xFFD6D3F5)
+                                      : const Color(0xFF334155),
                                   fontWeight: FontWeight.w600,
                                 ),
                                 maxLines: 2,
@@ -1989,6 +1147,124 @@ class _CarouselBattleCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+
+class _NextChestProgressCard extends StatelessWidget {
+  final RewardsState rewards;
+
+  const _NextChestProgressCard({required this.rewards});
+
+  ChestTier _nextTier() {
+    for (final tier in ChestTier.values) {
+      if (rewards.chestReady(tier)) return tier;
+    }
+    for (final tier in ChestTier.values) {
+      if (rewards.chestProgress < tier.unlockAt) return tier;
+    }
+    return ChestTier.golden;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final styles = context.appTextStyles;
+    final tier = _nextTier();
+    final chestStyle = ChestStyle.of(tier);
+    final isReady = rewards.anyChestReady;
+    final remaining = (tier.unlockAt - rewards.chestProgress).clamp(
+      0,
+      RewardsState.chestCycle,
+    );
+
+    final headline = isReady
+        ? '${chestStyle.title} is ready!'
+        : 'Next: ${chestStyle.title}';
+    final subtitle = isReady
+        ? 'Tap to open and claim your ${chestStyle.prize.toLowerCase()}'
+        : '$remaining ${remaining == 1 ? 'game' : 'games'} away · ${rewards.chestProgress}/${RewardsState.chestCycle} played';
+
+    return AppPressable(
+      key: const Key('home_next_chest_card'),
+      onTap: () => context.push(RouteNames.chest),
+      borderRadius: AppDimensions.radiusCard,
+      child: AppCard(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        headline,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.titleMedium.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.labelSmall.copyWith(
+                          color: isReady
+                              ? chestStyle.primary
+                              : colors.textSecondary,
+                          fontWeight: isReady
+                              ? FontWeight.w700
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isReady
+                        ? chestStyle.primary
+                        : chestStyle.primary.withValues(alpha: 0.14),
+                    borderRadius: AppDimensions.radiusCircular,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        isReady ? 'Open' : 'Chests',
+                        style: styles.labelSmall.copyWith(
+                          color: isReady ? Colors.black : chestStyle.primary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: isReady ? Colors.black : chestStyle.primary,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            ChestProgressTrack(state: rewards),
+          ],
         ),
       ),
     );

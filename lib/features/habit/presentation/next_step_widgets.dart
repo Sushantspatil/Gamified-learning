@@ -260,8 +260,10 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
         ),
         child: ClipRRect(
           borderRadius: AppDimensions.radiusCard,
-          child: Stack(
-            children: [
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 154),
+            child: Stack(
+              children: [
               Positioned.fill(
                 child: Image.asset(
                   'assets/images/daily_quest_bg.jpg',
@@ -288,7 +290,10 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.lg,
+                ),
                 child: FractionallySizedBox(
                   widthFactor: 0.72,
                   alignment: Alignment.centerLeft,
@@ -341,7 +346,7 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: AppSpacing.sm),
+                      const SizedBox(height: AppSpacing.ms),
                       Row(
                         children: [
                           if (segments.isNotEmpty)
@@ -353,19 +358,19 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
                               child: DailyRing(
                                 key: const Key('daily_ring'),
                                 segments: segments,
-                                size: 54,
+                                size: 62,
                                 center: ringDone(segments) == segments.length
                                     ? Icon(
                                         Icons.check_rounded,
                                         color: colors.warning,
-                                        size: 54 * 0.46,
+                                        size: 62 * 0.46,
                                       )
                                     : Text(
                                         '${ringDone(segments)}/${segments.length}',
                                         style: styles.labelLarge.copyWith(
                                           color: Colors.white,
                                           fontWeight: FontWeight.w900,
-                                          fontSize: 54 * 0.26,
+                                          fontSize: 62 * 0.26,
                                         ),
                                       ),
                               ),
@@ -447,6 +452,7 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

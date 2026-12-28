@@ -320,11 +320,8 @@ void main() {
     await _completeOnboarding(tester);
 
     expect(find.text('Home'), findsOneWidget);
-    expect(find.text('CONTINUE LEARNING'), findsOneWidget);
+    expect(find.byKey(const Key('mascot_play')), findsOneWidget);
     expect(find.text('Class 12th - Maharashtra State Board'), findsOneWidget);
-    // The home screen shows the chosen subject in more than one place.
-    expect(find.text('Book-Keeping & Accountancy'), findsWidgets);
-    expect(find.textContaining('Introduction to Book-keeping'), findsWidgets);
   });
 
   testWidgets('profile setup validates details and subject selection', (
@@ -401,7 +398,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
 
-    expect(find.text('CONTINUE LEARNING'), findsOneWidget);
+    expect(find.byKey(const Key('mascot_play')), findsOneWidget);
   });
 
   testWidgets('completed onboarding state skips setup and tutorial', (
@@ -424,7 +421,7 @@ void main() {
 
     expect(find.text('Choose Your Avatar'), findsNothing);
     expect(find.text('How to Play'), findsNothing);
-    expect(find.text('CONTINUE LEARNING'), findsOneWidget);
+    expect(find.byKey(const Key('mascot_play')), findsOneWidget);
     await tester.pump(const Duration(seconds: 1));
     await tester.pumpAndSettle();
   });
@@ -515,22 +512,20 @@ void main() {
     expect(find.text('School leaderboard is coming soon.'), findsOneWidget);
   });
 
-  testWidgets('dashboard shows the streak and the daily goal', (tester) async {
+  testWidgets('dashboard shows the streak and the next step goal', (
+    tester,
+  ) async {
     await _pumpApp(tester);
     await _signUp(tester);
     await _completeOnboarding(tester);
 
-    // The list builds lazily: scroll each block into view in turn. (The daily
-    // reward card is still a placeholder waiting for the server, so it is not
-    // part of this test.)
     final page = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Complete 1 quiz today').first,
+      find.byKey(const Key('next_step_card')),
       200,
       scrollable: page,
     );
-    // Shown on the goal itself and in the section header.
-    expect(find.text('0 of 1'), findsWidgets);
+    expect(find.byKey(const Key('next_step_card')), findsOneWidget);
 
     // Streak details live behind the Streak quick tile.
     await tester.scrollUntilVisible(
@@ -553,65 +548,6 @@ void main() {
 
     expect(find.text('Career Mode'), findsWidgets);
     expect(find.text('COMING SOON'), findsOneWidget);
-  });
-
-  testWidgets('Subjects opens chapter topics', (tester) async {
-    await _pumpApp(tester);
-    await _signUp(tester);
-    await _completeOnboarding(tester);
-
-    await tester.scrollUntilVisible(
-      find.text('Book-Keeping & Accountancy').first,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Book-Keeping & Accountancy').first);
-    await tester.pumpAndSettle();
-
-    // One screen: the chapter and its topics, no extra Learn/Topics steps.
-    expect(find.text('Introduction to Book-keeping'), findsOneWidget);
-    expect(find.text('Meaning & Definition'), findsOneWidget);
-  });
-
-  testWidgets('Subjects flow stays focused on learning', (tester) async {
-    await _pumpApp(tester);
-    await _signUp(tester);
-    await _completeOnboarding(tester);
-
-    await tester.scrollUntilVisible(
-      find.text('Book-Keeping & Accountancy').first,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Book-Keeping & Accountancy').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('Meaning & Definition'), findsOneWidget);
-    expect(find.byKey(const Key('subject-play-card')), findsNothing);
-    expect(find.byKey(const Key('game_power_up_bar')), findsNothing);
-  });
-
-  testWidgets('Topic opens learning material without power-ups', (
-    tester,
-  ) async {
-    await _pumpApp(tester);
-    await _signUp(tester);
-    await _completeOnboarding(tester);
-
-    await tester.scrollUntilVisible(
-      find.text('Book-Keeping & Accountancy').first,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Book-Keeping & Accountancy').first);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Meaning & Definition'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Notes'), findsOneWidget);
-    expect(find.byKey(const Key('notes_coming_soon')), findsOneWidget);
-    expect(find.byKey(const Key('game_power_up_bar')), findsNothing);
-    expect(find.text('Practice This Topic'), findsNothing);
   });
 
   testWidgets('Play setup filters topics and launches Match It', (

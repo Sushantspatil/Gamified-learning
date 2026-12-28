@@ -85,8 +85,12 @@ void main() {
       expect(find.byTooltip('Wallet'), findsOneWidget);
       expect(find.byTooltip('Shop'), findsOneWidget);
       expect(find.byKey(const Key('mascot_play')), findsOneWidget);
-      // no path chosen: a clear next step, not an empty message
-      expect(find.byKey(const Key('choose_path_card')), findsOneWidget);
+      // Pick your first subject, Quick practice, Today's goal, and Your subjects
+      // are intentionally absent from Home.
+      expect(find.byKey(const Key('choose_path_card')), findsNothing);
+      expect(find.text('Quick practice'), findsNothing);
+      expect(find.text('Your subjects'), findsNothing);
+      expect(find.text("Today's goal"), findsNothing);
       expect(find.text('No learning path selected.'), findsNothing);
 
       // scroll through the whole page: nothing overflows on the way
@@ -96,46 +100,5 @@ void main() {
         expect(tester.takeException(), isNull);
       }
     });
-  }
-
-  testWidgets('the subjects row runs from edge to edge', (tester) async {
-    await _show(tester);
-    await tester.dragUntilVisible(
-      find.text('Your subjects'),
-      find.byType(ListView).first,
-      const Offset(0, -300),
-    );
-    await tester.pump(const Duration(milliseconds: 200));
-    final row = find.byWidgetPredicate(
-      (w) => w is ListView && w.scrollDirection == Axis.horizontal,
-    );
-    expect(row, findsOneWidget);
-    final box = tester.getRect(row);
-    expect(box.left, 0);
-    expect(box.right, 360);
-    expect(tester.takeException(), isNull);
-  });
-  for (final sudden in [false, true]) {
-    testWidgets(
-      '${sudden ? 'Sudden death' : 'Quick quiz'} opens the Play screen',
-      (tester) async {
-        await _show(
-          tester,
-          prefs: {StorageKeys.selectedLearningPathId: 'accounting'},
-        );
-        await tester.dragUntilVisible(
-          find.text(sudden ? 'Sudden death' : 'Quick quiz'),
-          find.byType(ListView).first,
-          const Offset(0, -200),
-        );
-        await tester.tap(find.text(sudden ? 'Sudden death' : 'Quick quiz'));
-        for (var i = 0; i < 20; i++) {
-          await tester.pump(const Duration(milliseconds: 50));
-        }
-        final shown = tester.widget<Text>(find.byKey(const Key('play'))).data!;
-        expect(shown, contains('subjectId=accounting'));
-        expect(shown.contains('quizType=suddenDeath'), sudden);
-      },
-    );
   }
 }

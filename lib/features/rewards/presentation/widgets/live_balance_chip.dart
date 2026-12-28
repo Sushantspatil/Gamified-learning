@@ -7,6 +7,7 @@ import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../shared/widgets/currency_icon.dart';
 import '../../application/rewards_controller.dart';
 import 'coin_balance_chip.dart';
 
@@ -87,11 +88,9 @@ class _Chip extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                gems ? Icons.diamond_rounded : Icons.monetization_on_rounded,
-                size: 20,
-                color: color,
-              ),
+              gems
+                  ? const SkillverseGemIcon(size: 20)
+                  : const SkillverseCoinIcon(size: 20),
               const SizedBox(width: AppSpacing.xs + 2),
               number,
             ],
