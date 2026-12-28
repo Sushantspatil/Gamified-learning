@@ -291,7 +291,7 @@ void main() {
             ),
           ],
         );
-        expect(find.text('Goal complete!'), findsOneWidget);
+        expect(find.text('Daily Goal Complete!'), findsOneWidget);
         expect(find.text('Collect +20 coins'), findsOneWidget);
 
         await tester.tap(find.byKey(const Key('next_step_action')));

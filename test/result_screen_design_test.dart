@@ -437,12 +437,13 @@ void main() {
         goals: [_goal('play_1', 'Finish 1 game', target: 1, progress: 1)],
       );
       await _tapPrimary(tester);
-      expect(find.text('Goal complete!'), findsOneWidget);
+      expect(find.text('Daily Goal Complete!'), findsOneWidget);
       await tester.tap(find.byKey(const Key('next_step_action')));
       for (var i = 0; i < 25; i++) {
         await tester.pump(const Duration(milliseconds: 60));
       }
       expect(fake!.claims, ['play_1']);
+      expect(find.text('+20 coins collected!'), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
 

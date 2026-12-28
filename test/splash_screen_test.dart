@@ -3,6 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:skillverse_app/features/onboarding/presentation/screens/profile_setup_screen.dart';
+import 'package:skillverse_app/features/authentication/presentation/screens/login_screen.dart';
+import 'package:skillverse_app/features/dashboard/presentation/screens/dashboard_screen.dart';
 import 'package:skillverse_app/app/app.dart';
 import 'package:skillverse_app/core/providers/core_providers.dart';
 import 'package:skillverse_app/core/storage/local_storage_service.dart';
@@ -85,7 +88,7 @@ void main() {
         expect(imageWidget.image, isA<AssetImage>());
         expect(
           (imageWidget.image as AssetImage).assetName,
-          'assets/images/splash/skillverse_splash_no_loader.png',
+          'assets/images/splash/skillverse_splash_daytime.webp',
         );
 
         // Verify animated loading indicator overlaid on existing capsule with RepaintBoundary
@@ -282,7 +285,9 @@ void main() {
 
         // Splash is gone, Dashboard is visible
         expect(find.byType(SplashScreen), findsNothing);
-        expect(find.text('CONTINUE LEARNING'), findsOneWidget);
+        expect(find.byType(DashboardScreen), findsOneWidget);
+        expect(find.byType(LoginScreen), findsNothing);
+        expect(find.byType(ProfileSetupScreen), findsNothing);
       },
     );
 
