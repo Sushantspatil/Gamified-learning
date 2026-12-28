@@ -718,13 +718,8 @@ class _AnimatedTileIconState extends State<_AnimatedTileIcon>
     if (_started) return;
     _started = true;
     if (!AppMotion.reduceMotion(context)) {
-      final isTest =
-          WidgetsBinding.instance.runtimeType.toString().contains('Test');
-      if (isTest) {
-        _controller.repeat(count: 18);
-      } else {
-        _controller.repeat();
-      }
+      // Moves for a while, then rests, so an idle screen stops redrawing.
+      _controller.repeat(count: 18);
     }
   }
 

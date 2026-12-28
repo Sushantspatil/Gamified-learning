@@ -560,6 +560,14 @@ void main() {
     });
   });
 
+  testWidgets('the home tile icons move for a while, then rest', (tester) async {
+    await _show(tester, _FakeStreakRewards(_withFreezes()));
+    expect(tester.hasRunningAnimations, isTrue);
+    await tester.pump(const Duration(minutes: 2));
+    await _settle(tester);
+    expect(tester.hasRunningAnimations, isFalse);
+  });
+
   testWidgets('a reached reward can be collected once', (tester) async {
     final fake = _FakeStreakRewards(
       StreakRewards(
