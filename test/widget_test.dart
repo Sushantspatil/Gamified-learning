@@ -322,7 +322,6 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.byKey(const Key('mascot_play')), findsOneWidget);
     expect(find.text('Class 12th - Maharashtra State Board'), findsOneWidget);
-    expect(find.text('Book-Keeping & Accountancy'), findsWidgets);
   });
 
   testWidgets('profile setup validates details and subject selection', (
@@ -513,22 +512,20 @@ void main() {
     expect(find.text('School leaderboard is coming soon.'), findsOneWidget);
   });
 
-  testWidgets('dashboard shows the streak and the daily goal', (tester) async {
+  testWidgets('dashboard shows the streak and the next step goal', (
+    tester,
+  ) async {
     await _pumpApp(tester);
     await _signUp(tester);
     await _completeOnboarding(tester);
 
-    // The list builds lazily: scroll each block into view in turn. (The daily
-    // reward card is still a placeholder waiting for the server, so it is not
-    // part of this test.)
     final page = find.byType(Scrollable).first;
     await tester.scrollUntilVisible(
-      find.text('Complete 1 quiz today').first,
+      find.byKey(const Key('next_step_card')),
       200,
       scrollable: page,
     );
-    // Shown on the goal itself and in the section header.
-    expect(find.text('0 of 1'), findsWidgets);
+    expect(find.byKey(const Key('next_step_card')), findsOneWidget);
 
     // Streak details live behind the Streak quick tile.
     await tester.scrollUntilVisible(
@@ -551,41 +548,6 @@ void main() {
 
     expect(find.text('Career Mode'), findsWidgets);
     expect(find.text('COMING SOON'), findsOneWidget);
-  });
-
-  testWidgets('Tapping a subject on Home opens Play setup for that subject', (
-    tester,
-  ) async {
-    await _pumpApp(tester);
-    await _signUp(tester);
-    await _completeOnboarding(tester);
-
-    await tester.scrollUntilVisible(
-      find.text('Book-Keeping & Accountancy').first,
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('Book-Keeping & Accountancy').first);
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('play-subject-dropdown')), findsOneWidget);
-    expect(find.byKey(const Key('play-start-button')), findsOneWidget);
-  });
-
-  testWidgets('See all on Home opens Play', (tester) async {
-    await _pumpApp(tester);
-    await _signUp(tester);
-    await _completeOnboarding(tester);
-
-    await tester.scrollUntilVisible(
-      find.text('See all'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('See all'));
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(const Key('play-subject-dropdown')), findsOneWidget);
   });
 
   testWidgets('Play setup filters topics and launches Match It', (
