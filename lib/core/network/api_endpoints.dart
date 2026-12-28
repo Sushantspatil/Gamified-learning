@@ -13,15 +13,10 @@ class ApiEndpoints {
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
   static const String session = '/session';
-  static const String verifySession = '/verify-session';
-  static const String changePasswordRequest = '/change-password-request';
-  static const String changePasswordVerify = '/change-password-verify';
 
   // Profile & Onboarding
   static const String profile = '/profile';
   static const String profileSetup = '/profile/setup';
-  static const String profileOptions = '/profile/options';
-  static const String profileSetupOptions = '/profile/setup-options';
 
   // Quiz, Topics & Gameplay
   static String topicQuestions(String topicId) =>
@@ -38,7 +33,6 @@ class ApiEndpoints {
   static const String suddenDeathQuestion = '/quiz/sudden-death/question';
   static const String suddenDeathAnswer = '/quiz/sudden-death/answer';
   static const String suddenDeathPowerUp = '/quiz/sudden-death/power-up';
-  static const String gameWs = '/ws/game';
 
   // Wallet
   static const String walletBalance = '/wallet/balance';

@@ -38,11 +38,7 @@ class RouteNames {
   static const String subjectPattern = '/learn/:subjectId';
   static String subjectPath(String subjectId) => '/learn/$subjectId';
   static const String subjectLearnPattern = '/learn/:subjectId/chapters';
-  static String subjectLearnPath(String subjectId) =>
-      '/learn/$subjectId/chapters';
   static const String subjectPlayPattern = '/learn/:subjectId/play';
-  static String subjectPlayPath(String subjectId) =>
-      playSetupPath(subjectId: subjectId);
   static const String topicPattern = '/chapter/:chapterId/topic/:topicId';
   static String topicPath(String chapterId, String topicId) =>
       '/chapter/$chapterId/topic/$topicId';

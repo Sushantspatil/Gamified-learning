@@ -12,7 +12,6 @@ class AppColors {
   // Secondary Accent Colors
   static const Color secondary = Color(0xFF00B8D9);
   static const Color secondaryLight = Color(0xFF70E3FF);
-  static const Color accentNeon = Color(0xFFE5485E);
   static const Color accentGold = Color(0xFFFFB82E);
 
   // Subject Accent Colors

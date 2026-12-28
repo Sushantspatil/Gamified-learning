@@ -10,17 +10,12 @@ class AppSpacing {
   static const double ml = 20.0;
   static const double lg = 24.0;
   static const double xl = 32.0;
-  static const double xxl = 40.0;
-  static const double xxxl = 48.0;
   static const double massive = 64.0;
 
   static const double screenPadding = md;
 
-  static const EdgeInsets paddingXs = EdgeInsets.all(xs);
   static const EdgeInsets paddingSm = EdgeInsets.all(sm);
-  static const EdgeInsets paddingMs = EdgeInsets.all(ms);
   static const EdgeInsets paddingMd = EdgeInsets.all(md);
-  static const EdgeInsets paddingMl = EdgeInsets.all(ml);
   static const EdgeInsets paddingLg = EdgeInsets.all(lg);
   static const EdgeInsets paddingXl = EdgeInsets.all(xl);
 
@@ -31,5 +26,4 @@ class AppSpacing {
   static const EdgeInsets horizontalScreen = EdgeInsets.symmetric(
     horizontal: screenPadding,
   );
-  static const EdgeInsets verticalMd = EdgeInsets.symmetric(vertical: md);
 }

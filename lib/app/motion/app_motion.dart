@@ -13,7 +13,6 @@ class AppMotion {
   static const Curve easeOut = Curves.easeOutCubic;
   static const Curve easeIn = Curves.easeInCubic;
   static const Curve easeInOut = Curves.easeInOutCubic;
-  static const Curve snappy = Curves.easeOutCubic;
 
   /// Returns true when the system or user has explicitly requested animations
   /// to be disabled or reduced (e.g. Android "Remove animations" setting).
