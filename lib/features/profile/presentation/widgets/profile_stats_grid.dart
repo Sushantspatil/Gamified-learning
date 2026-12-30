@@ -11,22 +11,26 @@ import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/currency_icon.dart';
 import '../../../../shared/widgets/live_streak_fire.dart';
 
-/// Four numbers that matter, as tiles: streak, coins, gems and level. Coins
-/// and gems open the wallet.
+/// Four tiles: streak, coins, gems, and selected subjects. Coins and gems
+/// open the wallet; subjects open profile editing.
 class ProfileStatsGrid extends StatelessWidget {
   final int streak;
   final int coins;
   final int gems;
-  final int level;
+  final int subjectCount;
   final VoidCallback onWallet;
+  final VoidCallback? onSubjects;
+  final VoidCallback? onStreak;
 
   const ProfileStatsGrid({
     super.key,
     required this.streak,
     required this.coins,
     required this.gems,
-    required this.level,
+    required this.subjectCount,
     required this.onWallet,
+    this.onSubjects,
+    this.onStreak,
   });
 
   @override
@@ -41,6 +45,7 @@ class ProfileStatsGrid extends StatelessWidget {
                 color: AppColors.streakFire,
                 value: streak,
                 label: 'Day streak',
+                onTap: onStreak,
               ),
             ),
             const SizedBox(width: AppSpacing.ms),
@@ -70,10 +75,11 @@ class ProfileStatsGrid extends StatelessWidget {
             const SizedBox(width: AppSpacing.ms),
             Expanded(
               child: _StatTile(
-                icon: Icons.bolt_rounded,
+                icon: Icons.auto_stories_rounded,
                 color: AppColors.xpPurple,
-                value: level,
-                label: 'Level',
+                value: subjectCount,
+                label: 'Subjects',
+                onTap: onSubjects,
               ),
             ),
           ],

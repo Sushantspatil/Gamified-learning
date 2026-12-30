@@ -330,7 +330,7 @@ void main() {
     await _pumpApp(tester);
     await _signUp(tester);
 
-    await tester.tap(find.byKey(const Key('setup-avatar-robot')));
+    await tester.tap(find.byKey(const Key('setup-avatar-default')));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.check_circle), findsOneWidget);
     await tester.tap(find.text('Next'));
@@ -749,7 +749,7 @@ void main() {
       expect(find.text('Ada'), findsWidgets);
       expect(find.text('ada@example.com'), findsOneWidget);
       expect(find.text('Class 12th - Maharashtra State Board'), findsOneWidget);
-      expect(find.text('Book-Keeping & Accountancy'), findsWidgets);
+      expect(find.text('Subjects'), findsOneWidget);
       expect(find.text('Coins'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Edit Profile'));

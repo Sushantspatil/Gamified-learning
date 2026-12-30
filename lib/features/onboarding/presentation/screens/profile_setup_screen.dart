@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
-import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
@@ -15,10 +14,10 @@ import '../../../../shared/widgets/app_progress_bar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../character3d/presentation/character_3d_view.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
 import '../../../learning_paths/presentation/widgets/learning_path_card.dart';
-import '../../../profile/presentation/avatar_catalog.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 
 const _classLevels = ['11th', '12th'];
@@ -250,57 +249,143 @@ class _AvatarStep extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
+    final styles = context.appTextStyles;
+    final isSelected =
+        selectedAvatarId == null || selectedAvatarId == 'default';
+
+    const upcomingSlots = <String>[
+      'Coming Soon',
+      'Coming Soon',
+      'Coming Soon',
+    ];
 
     return _StepFrame(
       title: 'Choose Your Avatar',
-      subtitle: 'Pick a character that represents you',
-      child: Wrap(
-        spacing: AppSpacing.sm,
-        runSpacing: AppSpacing.sm,
-        children: AvatarCatalog.icons.entries.map((entry) {
-          final isSelected = selectedAvatarId == entry.key;
-          return AppPressable(
-            key: Key('setup-avatar-${entry.key}'),
-            onTap: () => onSelected(entry.key),
-            borderRadius: BorderRadius.circular(
-              AppDimensions.borderRadiusCircular,
-            ),
+      subtitle: 'Pick your 3D character — more characters coming soon',
+      child: GridView.count(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        crossAxisCount: 2,
+        mainAxisSpacing: AppSpacing.md,
+        crossAxisSpacing: AppSpacing.md,
+        childAspectRatio: 0.92,
+        children: [
+          AppPressable(
+            key: const Key('setup-avatar-default'),
+            onTap: () => onSelected('default'),
+            borderRadius: BorderRadius.circular(20),
             child: Container(
-              width: 72,
-              height: 72,
+              padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
-                color: isSelected ? colors.primary : colors.surfaceElevated,
-                shape: BoxShape.circle,
+                color: isSelected
+                    ? colors.primary.withValues(alpha: 0.14)
+                    : colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isSelected ? colors.primaryForeground : colors.border,
-                  width: isSelected ? 2 : 1,
+                  color: isSelected ? colors.primary : colors.border,
+                  width: isSelected ? 2.2 : 1.0,
                 ),
               ),
               child: Stack(
-                alignment: Alignment.center,
                 children: [
-                  Icon(
-                    entry.value,
-                    color: isSelected
-                        ? colors.primaryForeground
-                        : colors.textSecondary,
-                    size: 34,
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: Character3dView(
+                            height: 112,
+                            width: 112,
+                            state: Character3dState.idle,
+                            framing: Character3dFraming.full,
+                            fallback: const Character3dPoster(height: 112),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Explorer',
+                        style: styles.labelLarge.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
                   ),
                   if (isSelected)
                     Positioned(
-                      right: 6,
-                      bottom: 6,
+                      right: 2,
+                      top: 2,
                       child: Icon(
                         Icons.check_circle,
-                        color: colors.primaryForeground,
-                        size: 18,
+                        color: colors.primary,
+                        size: 22,
                       ),
                     ),
                 ],
               ),
             ),
-          );
-        }).toList(),
+          ),
+          for (final label in upcomingSlots)
+            AppPressable(
+              onTap: () {
+                ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(
+                    const SnackBar(
+                      content: Text('More 3D characters are coming soon!'),
+                    ),
+                  );
+              },
+              borderRadius: BorderRadius.circular(20),
+              child: Container(
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: colors.surfaceElevated.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: colors.borderStrong.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: colors.border.withValues(alpha: 0.35),
+                      ),
+                      child: Icon(
+                        Icons.lock_outline_rounded,
+                        size: 26,
+                        color: colors.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        label,
+                        style: styles.labelSmall.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -424,11 +509,8 @@ class _ConfirmStep extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Center(
-            child: CircleAvatar(
-              radius: 38,
-              child: Icon(AvatarCatalog.iconFor(avatarId), size: 38),
-            ),
+          const Center(
+            child: Character3dPoster(height: 84),
           ),
           const SizedBox(height: AppSpacing.md),
           _SummaryRow(label: 'Name', value: name, onEdit: () => onEdit(1)),

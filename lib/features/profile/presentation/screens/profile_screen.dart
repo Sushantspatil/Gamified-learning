@@ -155,6 +155,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             }
 
             final currentStreak = streak?.currentStreak ?? 0;
+            final activePathId = ref
+                .watch(selectedLearningPathControllerProvider)
+                .valueOrNull;
+            final effectiveSubjectIds = profile.selectedSubjectIds.isNotEmpty
+                ? profile.selectedSubjectIds
+                : (activePathId != null
+                      ? <String>[activePathId]
+                      : const <String>[]);
             final badges = computeAchievements(
               AchievementInputs(
                 gamesPlayed: rewards.processedQuizIds.length,
@@ -185,9 +193,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ProfileHero(
                     name: user.displayName,
                     classLine: classLine.isEmpty ? null : classLine,
-                    subjects: profile.selectedSubjectIds.isEmpty
-                        ? null
-                        : _subjectNames(paths, profile.selectedSubjectIds),
                     avatarId: profile.avatarId,
                     level: profile.level,
                     xp: profile.xp,
@@ -205,25 +210,56 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     streak: currentStreak,
                     coins: wallet?.coins ?? 0,
                     gems: wallet?.gems ?? 0,
-                    level: profile.level,
+                    subjectCount: effectiveSubjectIds.length,
                     onWallet: () => context.push(RouteNames.wallet),
+                    onSubjects: () => _showSubjectsSheet(
+                      context,
+                      paths: paths,
+                      selectedIds: effectiveSubjectIds,
+                      profile: profile,
+                    ),
+                    onStreak: () => showMonthlyStreakSheet(
+                      context,
+                      currentStreak: currentStreak,
+                    ),
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  AppCard(
-                    padding: const EdgeInsets.all(AppSpacing.md),
-                    child: Column(
-                      children: [
-                        StreakWeekRow(currentStreak: currentStreak),
-                        const SizedBox(height: AppSpacing.sm),
-                        Text(
-                          currentStreak > 0
-                              ? 'Play today to keep your streak alive'
-                              : 'Play today to start your streak',
-                          style: context.appTextStyles.bodyMedium.copyWith(
-                            color: colors.textSecondary,
+                  AppPressable(
+                    key: const Key('profile_streak_card'),
+                    onTap: () => showMonthlyStreakSheet(
+                      context,
+                      currentStreak: currentStreak,
+                    ),
+                    borderRadius: AppDimensions.radiusCard,
+                    child: AppCard(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: AppSpacing.md,
+                        vertical: AppSpacing.lg,
+                      ),
+                      child: Column(
+                        children: [
+                          StreakWeekRow(currentStreak: currentStreak),
+                          const SizedBox(height: AppSpacing.sm),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                currentStreak > 0
+                                    ? 'Play today to keep your streak alive'
+                                    : 'Play today to start your streak',
+                                style: context.appTextStyles.bodyMedium
+                                    .copyWith(color: colors.textSecondary),
+                              ),
+                              const SizedBox(width: 4),
+                              Icon(
+                                Icons.calendar_month_rounded,
+                                size: 16,
+                                color: colors.textSecondary,
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
@@ -262,16 +298,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
     );
   }
-}
 
-String _subjectNames(List<LearningPath> paths, List<String> selectedIds) {
-  final names = [
-    for (final path in paths)
-      if (selectedIds.contains(path.id)) path.title,
-  ];
-  return names.isEmpty
-      ? '${selectedIds.length} subjects selected'
-      : names.join(', ');
+  Future<void> _showSubjectsSheet(
+    BuildContext context, {
+    required List<LearningPath> paths,
+    required List<String> selectedIds,
+    required dynamic profile,
+  }) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: context.themeColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) => _SubjectsSheet(
+        paths: paths,
+        initialSelectedIds: selectedIds,
+        onSave: (updatedIds) async {
+          await ref
+              .read(profileControllerProvider.notifier)
+              .completeProfileSetup(
+                avatarId: profile.avatarId as String,
+                classLevel: (profile.classLevel as String?) ?? '',
+                board: (profile.board as String?) ?? '',
+                selectedSubjectIds: updatedIds,
+              );
+          if (updatedIds.isNotEmpty) {
+            await ref
+                .read(selectedLearningPathControllerProvider.notifier)
+                .select(updatedIds.first);
+          }
+          if (sheetContext.mounted) {
+            Navigator.of(sheetContext).pop();
+          }
+        },
+      ),
+    );
+  }
 }
 
 class _NavTile extends StatelessWidget {
@@ -393,6 +457,156 @@ class _SettingsCard extends ConsumerWidget {
           ),
           const ReminderSettingsRow(),
         ],
+      ),
+    );
+  }
+}
+
+class _SubjectsSheet extends StatefulWidget {
+  final List<LearningPath> paths;
+  final List<String> initialSelectedIds;
+  final Future<void> Function(List<String> updatedIds) onSave;
+
+  const _SubjectsSheet({
+    required this.paths,
+    required this.initialSelectedIds,
+    required this.onSave,
+  });
+
+  @override
+  State<_SubjectsSheet> createState() => _SubjectsSheetState();
+}
+
+class _SubjectsSheetState extends State<_SubjectsSheet> {
+  late final Set<String> _selected = widget.initialSelectedIds.toSet();
+  bool _saving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.themeColors;
+    final styles = context.appTextStyles;
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.md,
+          AppSpacing.lg,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: colors.borderStrong,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Text(
+              'Your Subjects',
+              style: styles.titleLarge.copyWith(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Select the subjects shown on your profile.',
+              style: styles.bodySmall.copyWith(color: colors.textSecondary),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            if (widget.paths.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                child: Text(
+                  'No subjects available right now.',
+                  style: styles.bodyMedium.copyWith(color: colors.textSecondary),
+                  textAlign: TextAlign.center,
+                ),
+              )
+            else
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 300),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: widget.paths.length,
+                  separatorBuilder: (_, _) =>
+                      const SizedBox(height: AppSpacing.xs),
+                  itemBuilder: (_, index) {
+                    final path = widget.paths[index];
+                    final isSelected = _selected.contains(path.id);
+                    return AppPressable(
+                      onTap: _saving
+                          ? null
+                          : () {
+                              setState(() {
+                                if (isSelected) {
+                                  _selected.remove(path.id);
+                                } else {
+                                  _selected.add(path.id);
+                                }
+                              });
+                            },
+                      borderRadius: BorderRadius.circular(14),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                          vertical: AppSpacing.sm + 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? colors.primary.withValues(alpha: 0.14)
+                              : colors.surfaceElevated,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: isSelected
+                                ? colors.primary
+                                : colors.borderStrong.withValues(alpha: 0.45),
+                            width: isSelected ? 1.5 : 1.0,
+                          ),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                path.title,
+                                style: styles.bodyMedium.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            Icon(
+                              isSelected
+                                  ? Icons.check_circle_rounded
+                                  : Icons.circle_outlined,
+                              color: isSelected
+                                  ? colors.primary
+                                  : colors.textMuted,
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            const SizedBox(height: AppSpacing.md),
+            AppButton(
+              label: _saving ? 'Saving...' : 'Save Subjects',
+              onPressed: _saving || _selected.isEmpty
+                  ? null
+                  : () async {
+                      setState(() => _saving = true);
+                      await widget.onSave(_selected.toList());
+                    },
+            ),
+          ],
+        ),
       ),
     );
   }

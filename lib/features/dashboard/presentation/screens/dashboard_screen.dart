@@ -19,6 +19,7 @@ import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/currency_icon.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../../shared/widgets/live_streak_fire.dart';
+import '../../../../shared/widgets/rank_badge.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../chests/presentation/chest_style.dart';
 import '../../../chests/presentation/widgets/chest_progress_track.dart';
@@ -258,6 +259,11 @@ class _LevelAvatar extends StatelessWidget {
           size: AppDimensions.avatarSizeMd,
         ),
         Positioned(
+          right: -7,
+          top: -7,
+          child: RankBadgeWidget(level: level, size: 22),
+        ),
+        Positioned(
           right: -8,
           bottom: -4,
           child: Semantics(
@@ -270,7 +276,10 @@ class _LevelAvatar extends StatelessWidget {
                 border: Border.all(color: colors.surface, width: 2),
               ),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 6,
+                  vertical: 1,
+                ),
                 child: Text(
                   'Lv $level',
                   style: AppTypography.badge.copyWith(

@@ -87,6 +87,7 @@ flutter:
     # Rive chest openings: golden.riv, cyber.riv, galaxy.riv (docs/chest-rive-guide.md).
     - assets/chests/rive/
     - assets/icons/
+    - assets/badges/
     - assets/animations/
     - assets/fonts/
     - assets/audio/
