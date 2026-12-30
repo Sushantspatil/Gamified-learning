@@ -14,6 +14,7 @@ import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_progress_bar.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
+import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../chapters/presentation/providers/chapter_providers.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
@@ -35,7 +36,10 @@ class CareerScreen extends ConsumerWidget {
         ref.watch(profileControllerProvider).valueOrNull?.avatarId ?? 'robot';
 
     return GameScaffold(
-      appBar: AppBar(title: const Text('Career Mode')),
+      appBar: AppBar(
+        title: const Text('Career Mode'),
+        actions: const [ThemeModeMenu(), SizedBox(width: AppSpacing.sm)],
+      ),
       body: SafeArea(
         child: subjectsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
@@ -56,70 +60,85 @@ class CareerScreen extends ConsumerWidget {
             );
             final chaptersAsync = ref.watch(chaptersProvider(subject.id));
             final progress = ref.watch(careerProgressProvider);
-
-            return chaptersAsync.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, _) => _CareerEmptyState(
-                message: 'Could not load career steps.',
-                onRetry: () => ref.invalidate(chaptersProvider(subject.id)),
-              ),
-              data: (chapters) {
-                final steps = buildCareerSteps(
-                  subject: subject,
-                  chapters: chapters,
-                  progress: progress,
-                );
-                if (steps.isEmpty) {
-                  return const _CareerEmptyState(
-                    message: 'No career steps available yet.',
+            final loadedChapters = chaptersAsync.valueOrNull;
+            final previewSteps = loadedChapters == null
+                ? const <CareerStep>[]
+                : buildCareerSteps(
+                    subject: subject,
+                    chapters: loadedChapters,
+                    progress: progress,
                   );
-                }
+            final completedCount = previewSteps
+                .where((s) => s.status == CareerStepStatus.completed)
+                .length;
+            final earnedStars = previewSteps.fold<int>(
+              0,
+              (sum, s) => sum + s.stars,
+            );
+            final maxStars = previewSteps.length * 3;
+            CareerStep? nextMilestone;
+            for (final s in previewSteps) {
+              if (s.isMilestone && s.status != CareerStepStatus.completed) {
+                nextMilestone = s;
+                break;
+              }
+            }
 
-                final completedCount = steps
-                    .where((s) => s.status == CareerStepStatus.completed)
-                    .length;
-                final earnedStars = steps.fold<int>(
-                  0,
-                  (sum, s) => sum + s.stars,
-                );
-                final maxStars = steps.length * 3;
-
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                    AppSpacing.md,
-                    96,
+            return ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                96,
+              ),
+              children: [
+                _CareerHeroCard(
+                  subjectTitle: subject.title,
+                  completed: completedCount,
+                  total: previewSteps.length,
+                  earnedStars: earnedStars,
+                  maxStars: maxStars,
+                  nextMilestoneStep: nextMilestone?.stepNumber,
+                ),
+                if (subjects.length > 1) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _SubjectSelectorStrip(
+                    subjects: subjects,
+                    selectedId: subject.id,
+                    onSelect: (id) =>
+                        ref.read(selectedCareerSubjectProvider.notifier).state =
+                            id,
                   ),
-                  children: [
-                    _CareerHeroCard(
-                      subjectTitle: subject.title,
-                      completed: completedCount,
-                      total: steps.length,
-                      earnedStars: earnedStars,
-                      maxStars: maxStars,
-                    ),
-                    if (subjects.length > 1) ...[
-                      const SizedBox(height: AppSpacing.md),
-                      _SubjectSelectorStrip(
-                        subjects: subjects,
-                        selectedId: subject.id,
-                        onSelect: (id) =>
-                            ref
-                                    .read(selectedCareerSubjectProvider.notifier)
-                                    .state =
-                                id,
-                      ),
-                    ],
-                    const SizedBox(height: AppSpacing.lg),
-                    _WindingStepMap(
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                chaptersAsync.when(
+                  loading: () => const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 48),
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (error, _) => _CareerEmptyState(
+                    message: 'Could not load career steps.',
+                    onRetry: () => ref.invalidate(chaptersProvider(subject.id)),
+                  ),
+                  data: (chapters) {
+                    final steps = buildCareerSteps(
+                      subject: subject,
+                      chapters: chapters,
+                      progress: progress,
+                    );
+                    if (steps.isEmpty) {
+                      return const _CareerEmptyState(
+                        message: 'No career steps available yet.',
+                      );
+                    }
+                    return _WindingStepMap(
                       steps: steps,
                       avatarId: avatarId,
                       onStepTap: (step) => _onStepTap(context, ref, step),
-                    ),
-                  ],
-                );
-              },
+                    );
+                  },
+                ),
+              ],
             );
           },
         ),
@@ -183,6 +202,7 @@ class _CareerHeroCard extends StatelessWidget {
   final int total;
   final int earnedStars;
   final int maxStars;
+  final int? nextMilestoneStep;
 
   const _CareerHeroCard({
     required this.subjectTitle,
@@ -190,6 +210,7 @@ class _CareerHeroCard extends StatelessWidget {
     required this.total,
     required this.earnedStars,
     required this.maxStars,
+    this.nextMilestoneStep,
   });
 
   String _rankTitle(double ratio) {
@@ -203,106 +224,197 @@ class _CareerHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ratio = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
     final percent = (ratio * 100).round();
     final rank = _rankTitle(ratio);
 
-    return Container(
-      padding: AppSpacing.paddingMd,
-      decoration: BoxDecoration(
-        borderRadius: AppDimensions.radiusCard,
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            colors.primary.withValues(alpha: 0.22),
-            colors.surfaceElevated,
+    return ClipRRect(
+      borderRadius: AppDimensions.radiusCard,
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: AppDimensions.radiusCard,
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: isDark
+                ? [
+                    colors.primary.withValues(alpha: 0.34),
+                    const Color(0xFF1A1F3C),
+                    colors.surfaceElevated,
+                  ]
+                : [
+                    colors.primary.withValues(alpha: 0.18),
+                    const Color(0xFFEEF2FF),
+                    colors.surface,
+                  ],
+          ),
+          border: Border.all(
+            color: colors.primary.withValues(alpha: isDark ? 0.52 : 0.35),
+            width: 1.4,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.primary.withValues(alpha: isDark ? 0.22 : 0.10),
+              blurRadius: 18,
+              offset: const Offset(0, 6),
+            ),
           ],
         ),
-        border: Border.all(
-          color: colors.primary.withValues(alpha: 0.42),
-          width: 1.2,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.sm,
-                  vertical: 4,
-                ),
+        child: Stack(
+          children: [
+            Positioned(
+              right: -28,
+              top: -28,
+              child: Container(
+                width: 120,
+                height: 120,
                 decoration: BoxDecoration(
-                  color: colors.primary.withValues(alpha: 0.18),
-                  borderRadius: BorderRadius.circular(999),
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      colors.primary.withValues(alpha: 0.26),
+                      colors.primary.withValues(alpha: 0.0),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.military_tech_rounded,
-                      size: 14,
-                      color: AppColors.coinGold,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      rank.toUpperCase(),
-                      style: styles.labelSmall.copyWith(
-                        color: colors.primary,
-                        fontWeight: FontWeight.w900,
+              ),
+            ),
+            Padding(
+              padding: AppSpacing.paddingMd,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.primary.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: colors.primary.withValues(alpha: 0.35),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.military_tech_rounded,
+                              size: 15,
+                              color: AppColors.coinGold,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              rank.toUpperCase(),
+                              style: styles.labelSmall.copyWith(
+                                color: colors.primary,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
+                      const Spacer(),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.sm,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.coinGold.withValues(
+                            alpha: isDark ? 0.16 : 0.14,
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: AppColors.coinGold.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.star_rounded,
+                              size: 15,
+                              color: AppColors.coinGold,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '$earnedStars/$maxStars',
+                              style: styles.labelSmall.copyWith(
+                                color: isDark
+                                    ? AppColors.coinGold
+                                    : const Color(0xFFB45309),
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  Text(
+                    subjectTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: styles.titleLarge.copyWith(
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    total == 0
+                        ? 'Loading chapters...'
+                        : '$completed / $total steps mastered ($percent%)',
+                    style: styles.bodySmall.copyWith(
+                      color: colors.textSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  AppProgressBar(
+                    value: ratio,
+                    height: 10,
+                    accentColor: colors.primary,
+                    trackColor: colors.border.withValues(alpha: 0.5),
+                    semanticLabel: 'Career progress',
+                  ),
+                  if (nextMilestoneStep != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.emoji_events_rounded,
+                          size: 14,
+                          color: AppColors.coinGold,
+                        ),
+                        const SizedBox(width: 5),
+                        Text(
+                          'Next milestone: Step $nextMilestoneStep (+50 Coins, +10 Gems)',
+                          style: styles.caption.copyWith(
+                            color: colors.textSecondary,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
-                ),
+                ],
               ),
-              const Spacer(),
-              Icon(
-                Icons.star_rounded,
-                size: 15,
-                color: AppColors.coinGold,
-              ),
-              const SizedBox(width: 2),
-              Text(
-                '$earnedStars/$maxStars',
-                style: styles.labelSmall.copyWith(
-                  color: AppColors.coinGold,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.sm),
-              Text(
-                '$completed / $total steps ($percent%)',
-                style: styles.labelSmall.copyWith(
-                  color: colors.textSecondary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            subjectTitle,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: styles.titleMedium.copyWith(fontWeight: FontWeight.w900),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          AppProgressBar(
-            value: ratio,
-            height: 8,
-            accentColor: colors.primary,
-            trackColor: colors.border.withValues(alpha: 0.5),
-            semanticLabel: 'Career progress',
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-class _SubjectSelectorStrip extends StatelessWidget {
+class _SubjectSelectorStrip extends StatefulWidget {
   final List<LearningPath> subjects;
   final String selectedId;
   final ValueChanged<String> onSelect;
@@ -314,40 +426,119 @@ class _SubjectSelectorStrip extends StatelessWidget {
   });
 
   @override
+  State<_SubjectSelectorStrip> createState() => _SubjectSelectorStripState();
+}
+
+class _SubjectSelectorStripState extends State<_SubjectSelectorStrip> {
+  final ScrollController _scrollController = ScrollController();
+  final Map<String, GlobalKey> _itemKeys = <String, GlobalKey>{};
+
+  GlobalKey _keyFor(String id) =>
+      _itemKeys.putIfAbsent(id, () => GlobalKey());
+
+  @override
+  void didUpdateWidget(covariant _SubjectSelectorStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.selectedId != widget.selectedId) {
+      _scrollSelectedIntoView();
+    }
+  }
+
+  void _scrollSelectedIntoView() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _itemKeys[widget.selectedId]?.currentContext;
+      if (ctx != null && mounted) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          alignment: 0.35,
+        );
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return SizedBox(
-      height: 38,
+      height: 44,
       child: ListView.separated(
+        key: const PageStorageKey<String>('career_subject_strip'),
+        controller: _scrollController,
         scrollDirection: Axis.horizontal,
-        itemCount: subjects.length,
-        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.xs),
+        itemCount: widget.subjects.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) {
-          final subject = subjects[index];
-          final active = subject.id == selectedId;
-          return AppPressable(
-            key: Key('career_subject_${subject.id}'),
-            onTap: () => onSelect(subject.id),
-            borderRadius: AppDimensions.radiusCircular,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: AppSpacing.md,
-                vertical: 8,
-              ),
-              decoration: BoxDecoration(
-                color: active ? colors.primary : colors.surfaceElevated,
-                borderRadius: AppDimensions.radiusCircular,
-                border: Border.all(
-                  color: active ? colors.primary : colors.borderStrong,
+          final subject = widget.subjects[index];
+          final active = subject.id == widget.selectedId;
+          return Container(
+            key: _keyFor(subject.id),
+            child: AppPressable(
+              key: Key('career_subject_${subject.id}'),
+              onTap: () => widget.onSelect(subject.id),
+              borderRadius: AppDimensions.radiusCircular,
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: 9,
                 ),
-              ),
-              child: Text(
-                subject.title,
-                style: styles.labelSmall.copyWith(
-                  color: active ? Colors.white : colors.textPrimary,
-                  fontWeight: FontWeight.w800,
+                decoration: BoxDecoration(
+                  gradient: active
+                      ? LinearGradient(
+                          colors: [
+                            colors.primary,
+                            colors.primary.withValues(alpha: 0.82),
+                          ],
+                        )
+                      : null,
+                  color: active
+                      ? null
+                      : isDark
+                      ? colors.surfaceElevated
+                      : colors.surface,
+                  borderRadius: AppDimensions.radiusCircular,
+                  border: Border.all(
+                    color: active ? colors.primary : colors.borderStrong,
+                    width: active ? 1.5 : 1.0,
+                  ),
+                  boxShadow: active
+                      ? [
+                          BoxShadow(
+                            color: colors.primary.withValues(alpha: 0.32),
+                            blurRadius: 10,
+                            offset: const Offset(0, 3),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.auto_stories_rounded,
+                      size: 15,
+                      color: active ? Colors.white : colors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      subject.title,
+                      style: styles.labelSmall.copyWith(
+                        color: active ? Colors.white : colors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
