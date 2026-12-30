@@ -86,7 +86,7 @@ class DashboardScreen extends ConsumerWidget {
                           avatarId: rewards.equippedAvatar,
                           frameId: rewards.equippedFrame,
                         ),
-                        onPlay: () => context.go(RouteNames.practice),
+                        onPlay: () => context.go(RouteNames.career),
                       ),
                     )
                   : _ScreenPadding(
@@ -101,7 +101,7 @@ class DashboardScreen extends ConsumerWidget {
                           avatarId: rewards.equippedAvatar,
                           frameId: rewards.equippedFrame,
                         ),
-                        onPlay: () => context.go(RouteNames.practice),
+                        onPlay: () => context.go(RouteNames.career),
                       ),
                     ),
               // The one thing to do next (collect a reward, or the goal closest

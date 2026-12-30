@@ -256,13 +256,13 @@ class _PlayButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 const Icon(
-                  Icons.play_arrow_rounded,
+                  Icons.route_rounded,
                   color: Colors.white,
-                  size: 20,
+                  size: 18,
                 ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
-                  'Play',
+                  'Career',
                   style: context.appTextStyles.labelLarge.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
