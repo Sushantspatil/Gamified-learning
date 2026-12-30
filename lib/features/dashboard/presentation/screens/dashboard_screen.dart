@@ -1356,5 +1356,3 @@ class _CyclingChestTileIconState extends State<_CyclingChestTileIcon>
     );
   }
 }
-
-

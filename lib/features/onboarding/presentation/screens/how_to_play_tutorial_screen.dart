@@ -503,18 +503,18 @@ class _TutorialSlide {
 
 final _slides = [
   _TutorialSlide(
-    tag: 'LEARN',
-    title: 'Learn at Your Pace',
+    tag: 'SUBJECTS',
+    title: 'Pick Your Subject',
     description:
-        'Explore subjects, chapters and topics with structured learning material.',
+        'Choose any subject, chapter and topic to challenge yourself with targeted quizzes.',
     imageAsset: 'assets/images/tutorial_learn_bg.webp',
     imageAlignment: const Alignment(0.25, 0.0),
-    icon: Icons.menu_book_rounded,
+    icon: Icons.school_rounded,
     color: (colors) => colors.primary,
     highlights: const [
-      _TutorialHighlight('Subject Guides', Icons.auto_stories_rounded),
-      _TutorialHighlight('Chapter Notes', Icons.article_rounded),
-      _TutorialHighlight('Topic Mastery', Icons.verified_rounded),
+      _TutorialHighlight('Subject-Wise', Icons.library_books_rounded),
+      _TutorialHighlight('Topic-Wise', Icons.topic_rounded),
+      _TutorialHighlight('Quick Rounds', Icons.timer_rounded),
       _TutorialHighlight('Self-Paced', Icons.schedule_rounded),
     ],
   ),
@@ -522,7 +522,7 @@ final _slides = [
     tag: 'PLAY',
     title: 'Play & Practice',
     description:
-        'Choose a subject, chapter, topic and game mode to practice what you have learned.',
+        'Choose a subject, chapter, topic and game mode to test your skills and level up.',
     imageAsset: 'assets/images/tutorial_play_bg.webp',
     imageAlignment: const Alignment(0.25, 0.0),
     icon: Icons.sports_esports_rounded,

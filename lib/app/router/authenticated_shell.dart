@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/app_update/presentation/app_update_host.dart';
@@ -14,12 +15,52 @@ class AuthenticatedShell extends StatelessWidget {
 
   const AuthenticatedShell({super.key, required this.child});
 
+  Future<void> _handleBack(BuildContext context) async {
+    final location = GoRouterState.of(context).matchedLocation;
+    if (location != RouteNames.dashboard) {
+      context.go(RouteNames.dashboard);
+      return;
+    }
+
+    final shouldExit = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        key: const Key('exit_app_dialog'),
+        title: const Text('Exit SkillVerse?'),
+        content: const Text('Are you sure you want to close the app?'),
+        actions: [
+          TextButton(
+            key: const Key('exit_app_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            key: const Key('exit_app_confirm'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: ctx.themeColors.error),
+            child: const Text('Exit'),
+          ),
+        ],
+      ),
+    );
+    if (shouldExit == true) {
+      await SystemNavigator.pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AppUpdateHost(
-      child: Scaffold(
-        body: child,
-        bottomNavigationBar: const _AuthenticatedBottomNavigation(),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _handleBack(context);
+      },
+      child: AppUpdateHost(
+        child: Scaffold(
+          body: child,
+          bottomNavigationBar: const _AuthenticatedBottomNavigation(),
+        ),
       ),
     );
   }

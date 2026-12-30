@@ -392,7 +392,7 @@ void main() {
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Learn at Your Pace'), findsOneWidget);
+    expect(find.text('Pick Your Subject'), findsOneWidget);
     await tester.tap(find.text('Skip'));
     await tester.pumpAndSettle();
     await tester.pump(const Duration(seconds: 1));
@@ -538,7 +538,9 @@ void main() {
     expect(find.text('Your streak'), findsOneWidget);
   });
 
-  testWidgets('Career tab shows Career Mode coming soon', (tester) async {
+  testWidgets('Career tab shows Step 1..N journey and opens step sheet', (
+    tester,
+  ) async {
     await _pumpApp(tester);
     await _signUp(tester);
     await _completeOnboarding(tester);
@@ -546,8 +548,19 @@ void main() {
     await tester.tap(find.byTooltip('Career'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Career Mode'), findsWidgets);
-    expect(find.text('COMING SOON'), findsOneWidget);
+    expect(find.text('Career Mode'), findsOneWidget);
+    expect(find.text('Step 1'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('career_step_1')));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('career_step_play')), findsOneWidget);
+    expect(find.byKey(const Key('career_step_complete')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('career_step_complete')));
+    await tester.pumpAndSettle();
+
+    expect(find.textContaining('1 / '), findsOneWidget);
   });
 
   testWidgets('Play setup filters topics and launches Match It', (

@@ -31,7 +31,7 @@ void main() {
 
         // No WebView here: the guide's space is returned to the slides.
         expect(find.byKey(const Key('tutorial_guide')), findsNothing);
-        expect(find.text('Learn at Your Pace'), findsOneWidget);
+        expect(find.text('Pick Your Subject'), findsOneWidget);
 
         // Swiping still works and nothing throws or overflows.
         await tester.tap(find.text('Next'));
