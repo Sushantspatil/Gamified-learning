@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/audio/audio_providers.dart';
 import '../../../../core/audio/game_sound.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../career/presentation/providers/career_providers.dart';
 import '../../../rewards/application/rewards_controller.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
 import '../../../daily_missions/presentation/providers/daily_mission_providers.dart';
@@ -453,6 +454,20 @@ class MatchTheFollowingController
         ref
             .read(rewardsProvider.notifier)
             .recordQuizCompleted('match-${current.sessionId}');
+      } catch (_) {}
+
+      // Career Mode: auto-complete active step when passed.
+      try {
+        final careerStep = ref.read(activeCareerStepProvider);
+        if (careerStep != null) {
+          await ref
+              .read(careerProgressProvider.notifier)
+              .recordAttempt(
+                step: careerStep,
+                scorePercent: domainResult.accuracyPercentage,
+              );
+          ref.read(activeCareerStepProvider.notifier).state = null;
+        }
       } catch (_) {}
     } catch (e, stack) {
       developer.log(

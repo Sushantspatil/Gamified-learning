@@ -372,6 +372,28 @@ class RewardsController extends Notifier<RewardsState> {
     );
   }
 
+  /// Credits a Career milestone bonus (coins and/or gems) once per [milestoneId].
+  void grantCareerMilestoneReward({
+    required String milestoneId,
+    int coins = 0,
+    int gems = 0,
+  }) {
+    final key = 'career_milestone_$milestoneId';
+    if (state.processedQuizIds.contains(key)) return;
+    final ids = [...state.processedQuizIds, key];
+    _commit(
+      state.copyWith(
+        processedQuizIds: ids.length > 100
+            ? ids.sublist(ids.length - 100)
+            : ids,
+        coins: state.coins + coins,
+        gems: state.gems + gems,
+      ),
+    );
+    if (coins > 0) _enqueue(CurrencyType.coins, coins, key);
+    if (gems > 0) _enqueue(CurrencyType.gems, gems, key);
+  }
+
   /// Opens a chest that was earned by playing. The reward is chosen and paid
   /// here, once; an unearned chest pays nothing.
   ChestOpenResult openChest(ChestTier tier) {

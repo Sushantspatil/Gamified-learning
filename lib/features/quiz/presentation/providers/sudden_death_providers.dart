@@ -9,6 +9,7 @@ import '../../../../core/network/network_providers.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/storage/storage_keys.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../career/presentation/providers/career_providers.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../questions/domain/entities/question.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
@@ -553,6 +554,18 @@ class SuddenDeathController
           ref.invalidate(walletControllerProvider);
           ref.invalidate(powerUpsStatusProvider);
           ref.invalidate(dailyMissionsControllerProvider);
+          try {
+            final careerStep = ref.read(activeCareerStepProvider);
+            if (careerStep != null) {
+              ref
+                  .read(careerProgressProvider.notifier)
+                  .recordAttempt(
+                    step: careerStep,
+                    scorePercent: result.accuracy * 100.0,
+                  );
+              ref.read(activeCareerStepProvider.notifier).state = null;
+            }
+          } catch (_) {}
           _answerRequestTimer?.cancel();
           _answerRequestTimer = null;
           _addTimeRequestTimer?.cancel();

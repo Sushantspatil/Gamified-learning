@@ -18,6 +18,7 @@ import '../../domain/entities/quiz_result.dart';
 import '../../domain/entities/quiz_session.dart';
 import '../../domain/repositories/quiz_repository.dart';
 import 'quiz_session_view_state.dart';
+import '../../../career/presentation/providers/career_providers.dart';
 import '../../../rewards/application/rewards_controller.dart';
 
 final quizDatasourceProvider = Provider<QuizDatasource>((ref) {
@@ -287,6 +288,20 @@ class QuizController
     // Rewards bookkeeping must never affect the quiz result.
     try {
       ref.read(rewardsProvider.notifier).recordQuizCompleted(_sessionId);
+    } catch (_) {}
+
+    // Career Mode: auto-complete active step when passed.
+    try {
+      final careerStep = ref.read(activeCareerStepProvider);
+      if (careerStep != null) {
+        await ref
+            .read(careerProgressProvider.notifier)
+            .recordAttempt(
+              step: careerStep,
+              scorePercent: result.accuracy * 100.0,
+            );
+        ref.read(activeCareerStepProvider.notifier).state = null;
+      }
     } catch (_) {}
   }
 }

@@ -55,7 +55,7 @@ class CareerScreen extends ConsumerWidget {
               orElse: () => subjects.first,
             );
             final chaptersAsync = ref.watch(chaptersProvider(subject.id));
-            final completed = ref.watch(careerProgressProvider);
+            final progress = ref.watch(careerProgressProvider);
 
             return chaptersAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
@@ -67,7 +67,7 @@ class CareerScreen extends ConsumerWidget {
                 final steps = buildCareerSteps(
                   subject: subject,
                   chapters: chapters,
-                  completedIds: completed,
+                  progress: progress,
                 );
                 if (steps.isEmpty) {
                   return const _CareerEmptyState(
@@ -78,6 +78,11 @@ class CareerScreen extends ConsumerWidget {
                 final completedCount = steps
                     .where((s) => s.status == CareerStepStatus.completed)
                     .length;
+                final earnedStars = steps.fold<int>(
+                  0,
+                  (sum, s) => sum + s.stars,
+                );
+                final maxStars = steps.length * 3;
 
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(
@@ -91,6 +96,8 @@ class CareerScreen extends ConsumerWidget {
                       subjectTitle: subject.title,
                       completed: completedCount,
                       total: steps.length,
+                      earnedStars: earnedStars,
+                      maxStars: maxStars,
                     ),
                     if (subjects.length > 1) ...[
                       const SizedBox(height: AppSpacing.md),
@@ -134,6 +141,10 @@ class CareerScreen extends ConsumerWidget {
       return;
     }
 
+    final milestoneClaimed = ref
+        .read(careerProgressProvider)
+        .isMilestoneClaimed(step.id);
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: context.themeColors.surface,
@@ -142,7 +153,9 @@ class CareerScreen extends ConsumerWidget {
       ),
       builder: (sheetContext) => _CareerStepSheet(
         step: step,
+        milestoneClaimed: milestoneClaimed,
         onPlay: () {
+          ref.read(activeCareerStepProvider.notifier).state = step;
           Navigator.of(sheetContext).pop();
           context.push(
             RouteNames.playSetupPath(
@@ -168,11 +181,15 @@ class _CareerHeroCard extends StatelessWidget {
   final String subjectTitle;
   final int completed;
   final int total;
+  final int earnedStars;
+  final int maxStars;
 
   const _CareerHeroCard({
     required this.subjectTitle,
     required this.completed,
     required this.total,
+    required this.earnedStars,
+    required this.maxStars,
   });
 
   String _rankTitle(double ratio) {
@@ -241,6 +258,20 @@ class _CareerHeroCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              Icon(
+                Icons.star_rounded,
+                size: 15,
+                color: AppColors.coinGold,
+              ),
+              const SizedBox(width: 2),
+              Text(
+                '$earnedStars/$maxStars',
+                style: styles.labelSmall.copyWith(
+                  color: AppColors.coinGold,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
               Text(
                 '$completed / $total steps ($percent%)',
                 style: styles.labelSmall.copyWith(
@@ -525,6 +556,34 @@ class _CareerStepNode extends StatelessWidget {
             ),
           ),
         ),
+        if (isCompleted && step.stars > 0)
+          Positioned(
+            left: center.dx - 24,
+            top: center.dy + nodeSize / 2 + 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+              decoration: BoxDecoration(
+                color: colors.surfaceElevated,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: AppColors.coinGold.withValues(alpha: 0.6),
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (var s = 1; s <= 3; s++)
+                    Icon(
+                      Icons.star_rounded,
+                      size: 12,
+                      color: s <= step.stars
+                          ? AppColors.coinGold
+                          : colors.borderStrong,
+                    ),
+                ],
+              ),
+            ),
+          ),
         if (isCurrent)
           Positioned(
             left: center.dx - 24,
@@ -599,11 +658,13 @@ class _CareerStepNode extends StatelessWidget {
 
 class _CareerStepSheet extends StatelessWidget {
   final CareerStep step;
+  final bool milestoneClaimed;
   final VoidCallback onPlay;
   final VoidCallback? onComplete;
 
   const _CareerStepSheet({
     required this.step,
+    required this.milestoneClaimed,
     required this.onPlay,
     this.onComplete,
   });
@@ -626,12 +687,32 @@ class _CareerStepSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              'STEP ${step.stepNumber} · ${step.subjectName}',
-              style: styles.labelSmall.copyWith(
-                color: colors.primary,
-                fontWeight: FontWeight.w900,
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'STEP ${step.stepNumber} · ${step.subjectName}',
+                    style: styles.labelSmall.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                if (step.stars > 0)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (var s = 1; s <= 3; s++)
+                        Icon(
+                          Icons.star_rounded,
+                          size: 18,
+                          color: s <= step.stars
+                              ? AppColors.coinGold
+                              : colors.borderStrong,
+                        ),
+                    ],
+                  ),
+              ],
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -640,9 +721,46 @@ class _CareerStepSheet extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              '${step.topicCount} topics ready to play',
+              '${step.topicCount} topics ready to play · Score 60%+ to pass',
               style: styles.bodyMedium.copyWith(color: colors.textSecondary),
             ),
+            if (step.isMilestone) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.coinGold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppColors.coinGold.withValues(alpha: 0.45),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.emoji_events_rounded,
+                      size: 18,
+                      color: AppColors.coinGold,
+                    ),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        milestoneClaimed
+                            ? 'Milestone bonus claimed (+${step.milestoneCoins} Coins, +${step.milestoneGems} Gems)'
+                            : 'Milestone bonus: +${step.milestoneCoins} Coins & +${step.milestoneGems} Gems',
+                        style: styles.labelSmall.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.lg),
             AppButton(
               key: const Key('career_step_play'),
