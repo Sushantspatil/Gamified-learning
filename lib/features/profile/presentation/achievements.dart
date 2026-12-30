@@ -1,164 +1,227 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../career/presentation/providers/career_providers.dart';
+import '../../rewards/application/rewards_controller.dart';
+import '../../streaks/presentation/providers/streak_providers.dart';
+import 'providers/profile_providers.dart';
+
+/// Custom 3D medal artwork identifiers (replacing legacy Material icons).
+enum AchievementArtwork {
+  firstSpark,
+  arenaContender,
+  quizMaster,
+  grandChampion,
+  flameKeeper,
+  unstoppable,
+  careerConqueror,
+  starCollector,
+  risingStar,
+  luckySpinner,
+}
 
 /// What the badges are worked out from. All of it is already on the phone.
 class AchievementInputs {
-  /// Games finished (the rewards system remembers the most recent hundred).
   final int gamesPlayed;
   final int streak;
   final int level;
-
-  /// Whether the daily spin has ever been used.
   final bool hasSpun;
-
-  /// Avatars and frames owned.
-  final int cosmeticsOwned;
+  final int careerStepsCompleted;
+  final int careerStars;
 
   const AchievementInputs({
     this.gamesPlayed = 0,
     this.streak = 0,
     this.level = 1,
     this.hasSpun = false,
-    this.cosmeticsOwned = 0,
+    this.careerStepsCompleted = 0,
+    this.careerStars = 0,
   });
 }
 
-/// One badge: what it is for, and how far along you are.
+/// One achievement trophy: what it is for, how far along you are, and its
+/// claimable Coin/Gem reward.
 class Achievement {
   final String id;
   final String title;
   final String description;
-  final IconData icon;
+  final AchievementArtwork artwork;
   final Color color;
   final int current;
   final int target;
+  final int rewardCoins;
+  final int rewardGems;
 
   const Achievement({
     required this.id,
     required this.title,
     required this.description,
-    required this.icon,
+    required this.artwork,
     required this.color,
     required this.current,
     required this.target,
+    this.rewardCoins = 25,
+    this.rewardGems = 0,
   });
 
   bool get unlocked => current >= target;
 
-  /// 0..1, for the little bar on a locked badge.
+  /// 0..1, for the progress bar on a locked badge.
   double get progress => target <= 0 ? 1 : (current / target).clamp(0.0, 1.0);
 
-  /// "3 / 7", never past the target.
+  /// "3 / 10", never past the target.
   String get progressLabel => '${current.clamp(0, target)} / $target';
+
+  String get rewardLabel {
+    if (rewardCoins > 0 && rewardGems > 0) {
+      return '+$rewardCoins Coins · +$rewardGems Gems';
+    }
+    if (rewardGems > 0) return '+$rewardGems Gems';
+    return '+$rewardCoins Coins';
+  }
 }
 
-/// The full list, in the order the badges are shown.
+/// The full SkillVerse achievement list.
 List<Achievement> computeAchievements(AchievementInputs i) {
-  const green = Color(0xFF2EB67D);
+  const green = Color(0xFF10B981);
   const orange = Color(0xFFFF8A1F);
-  const purple = Color(0xFF6D5DFE);
+  const purple = Color(0xFF7C3AED);
   const gold = Color(0xFFFFB82E);
-  const cyan = Color(0xFF00B8D9);
-  const pink = Color(0xFFE056A0);
+  const cyan = Color(0xFF06B6D4);
+  const crimson = Color(0xFFEF4444);
+  const pink = Color(0xFFEC4899);
 
   return [
     Achievement(
       id: 'first_game',
-      title: 'First Steps',
-      description: 'Finish your first game.',
-      icon: Icons.flag_rounded,
-      color: green,
+      title: 'First Spark',
+      description: 'Finish your very first quiz game.',
+      artwork: AchievementArtwork.firstSpark,
+      color: gold,
       current: i.gamesPlayed,
       target: 1,
+      rewardCoins: 25,
     ),
     Achievement(
       id: 'ten_games',
-      title: 'Getting Warm',
-      description: 'Finish 10 games.',
-      icon: Icons.local_fire_department_rounded,
-      color: orange,
+      title: 'Arena Contender',
+      description: 'Finish 10 quiz games.',
+      artwork: AchievementArtwork.arenaContender,
+      color: green,
       current: i.gamesPlayed,
       target: 10,
+      rewardCoins: 40,
     ),
     Achievement(
       id: 'fifty_games',
-      title: 'Dedicated',
-      description: 'Finish 50 games.',
-      icon: Icons.military_tech_rounded,
+      title: 'Quiz Master',
+      description: 'Finish 50 quiz games.',
+      artwork: AchievementArtwork.quizMaster,
       color: purple,
       current: i.gamesPlayed,
       target: 50,
+      rewardCoins: 80,
+      rewardGems: 10,
+    ),
+    Achievement(
+      id: 'seventy_games',
+      title: 'Grand Champion',
+      description: 'Finish 70 quiz games.',
+      artwork: AchievementArtwork.grandChampion,
+      color: crimson,
+      current: i.gamesPlayed,
+      target: 70,
+      rewardCoins: 100,
+      rewardGems: 15,
     ),
     Achievement(
       id: 'streak_3',
-      title: 'On Fire',
-      description: 'Play 3 days in a row.',
-      icon: Icons.whatshot_rounded,
+      title: 'Flame Keeper',
+      description: 'Maintain a 3-day play streak.',
+      artwork: AchievementArtwork.flameKeeper,
       color: orange,
       current: i.streak,
       target: 3,
+      rewardCoins: 40,
     ),
     Achievement(
       id: 'streak_7',
-      title: 'Week Warrior',
-      description: 'Play 7 days in a row.',
-      icon: Icons.calendar_month_rounded,
+      title: 'Unstoppable',
+      description: 'Maintain a 7-day play streak.',
+      artwork: AchievementArtwork.unstoppable,
       color: gold,
       current: i.streak,
       target: 7,
+      rewardCoins: 60,
+      rewardGems: 5,
     ),
     Achievement(
-      id: 'streak_30',
-      title: 'Unstoppable',
-      description: 'Play 30 days in a row.',
-      icon: Icons.bolt_rounded,
-      color: pink,
-      current: i.streak,
-      target: 30,
+      id: 'career_10',
+      title: 'Career Conqueror',
+      description: 'Complete 10 steps in Career Mode.',
+      artwork: AchievementArtwork.careerConqueror,
+      color: cyan,
+      current: i.careerStepsCompleted,
+      target: 10,
+      rewardCoins: 100,
+      rewardGems: 15,
+    ),
+    Achievement(
+      id: 'career_stars_10',
+      title: 'Star Collector',
+      description: 'Earn 10 stars in Career Mode.',
+      artwork: AchievementArtwork.starCollector,
+      color: gold,
+      current: i.careerStars,
+      target: 10,
+      rewardCoins: 60,
+      rewardGems: 5,
     ),
     Achievement(
       id: 'level_5',
-      title: 'Level Up',
-      description: 'Reach level 5.',
-      icon: Icons.trending_up_rounded,
+      title: 'Rising Star',
+      description: 'Reach Level 5.',
+      artwork: AchievementArtwork.risingStar,
       color: cyan,
       current: i.level,
       target: 5,
-    ),
-    Achievement(
-      id: 'level_10',
-      title: 'Rising Star',
-      description: 'Reach level 10.',
-      icon: Icons.star_rounded,
-      color: gold,
-      current: i.level,
-      target: 10,
+      rewardCoins: 60,
+      rewardGems: 5,
     ),
     Achievement(
       id: 'first_spin',
-      title: 'Lucky Spin',
-      description: 'Use your daily spin.',
-      icon: Icons.casino_rounded,
+      title: 'Lucky Spinner',
+      description: 'Use your daily Spin Wheel.',
+      artwork: AchievementArtwork.luckySpinner,
       color: pink,
       current: i.hasSpun ? 1 : 0,
       target: 1,
-    ),
-    Achievement(
-      id: 'first_cosmetic',
-      title: 'Collector',
-      description: 'Own an avatar or a frame.',
-      icon: Icons.checkroom_rounded,
-      color: purple,
-      current: i.cosmeticsOwned,
-      target: 1,
-    ),
-    Achievement(
-      id: 'three_cosmetics',
-      title: 'Fashionista',
-      description: 'Own 3 avatars or frames.',
-      icon: Icons.auto_awesome_rounded,
-      color: cyan,
-      current: i.cosmeticsOwned,
-      target: 3,
+      rewardCoins: 25,
     ),
   ];
 }
+
+/// Number of unlocked achievements whose rewards have not been claimed yet.
+final unclaimedAchievementsCountProvider = Provider<int>((ref) {
+  final profile = ref.watch(profileControllerProvider).valueOrNull;
+  final streak = ref.watch(streakControllerProvider).valueOrNull;
+  final rewards = ref.watch(rewardsProvider);
+  final career = ref.watch(careerProgressProvider);
+
+  final items = computeAchievements(
+    AchievementInputs(
+      gamesPlayed: rewards.processedQuizIds.length,
+      streak: streak?.currentStreak ?? 0,
+      level: profile?.level ?? 1,
+      hasSpun: rewards.lastSpinDate != null,
+      careerStepsCompleted: career.completedStepIds.length,
+      careerStars: career.totalStars,
+    ),
+  );
+
+  return items
+      .where(
+        (a) => a.unlocked && !rewards.processedQuizIds.contains('ach_${a.id}'),
+      )
+      .length;
+});

@@ -1,19 +1,29 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
+import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_progress_bar.dart';
 import '../achievements.dart';
+import 'achievement_medal.dart';
 
 /// A grid of badges: lit once earned, grey with a progress bar until then.
-/// Tapping one says what it takes to earn it.
+/// Tapping one says what it takes to earn it and lets you claim its reward.
 class AchievementsSection extends StatelessWidget {
   final List<Achievement> items;
+  final Set<String> claimedIds;
+  final ValueChanged<Achievement>? onClaim;
 
-  const AchievementsSection({super.key, required this.items});
+  const AchievementsSection({
+    super.key,
+    required this.items,
+    this.claimedIds = const <String>{},
+    this.onClaim,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -49,38 +59,58 @@ class AchievementsSection extends StatelessWidget {
             crossAxisCount: 3,
             mainAxisSpacing: AppSpacing.ms,
             crossAxisSpacing: AppSpacing.ms,
-            mainAxisExtent: 124 * scale,
+            mainAxisExtent: 132 * scale,
           ),
-          itemBuilder: (context, index) => _BadgeTile(
-            achievement: items[index],
-            onTap: () => _showDetail(context, items[index]),
-          ),
+          itemBuilder: (context, index) {
+            final item = items[index];
+            final claimed = claimedIds.contains(item.id);
+            return _BadgeTile(
+              achievement: item,
+              claimed: claimed,
+              onTap: () => _showDetail(context, item, claimed),
+            );
+          },
         ),
       ],
     );
   }
 
-  void _showDetail(BuildContext context, Achievement a) {
+  void _showDetail(BuildContext context, Achievement a, bool claimed) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
       backgroundColor: context.themeColors.surface,
-      builder: (context) => _BadgeDetail(achievement: a),
+      builder: (sheetContext) => _BadgeDetail(
+        achievement: a,
+        claimed: claimed,
+        onClaim: onClaim == null
+            ? null
+            : () {
+                Navigator.of(sheetContext).pop();
+                onClaim!(a);
+              },
+      ),
     );
   }
 }
 
 class _BadgeTile extends StatelessWidget {
   final Achievement achievement;
+  final bool claimed;
   final VoidCallback onTap;
 
-  const _BadgeTile({required this.achievement, required this.onTap});
+  const _BadgeTile({
+    required this.achievement,
+    required this.claimed,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
     final a = achievement;
+    final canClaim = a.unlocked && !claimed;
 
     return AppPressable(
       onTap: onTap,
@@ -90,7 +120,12 @@ class _BadgeTile extends StatelessWidget {
           color: colors.cardBackground,
           borderRadius: AppDimensions.radiusCard,
           border: Border.all(
-            color: a.unlocked ? a.color.withValues(alpha: 0.7) : colors.border,
+            color: canClaim
+                ? AppColors.coinGold
+                : a.unlocked
+                ? a.color.withValues(alpha: 0.7)
+                : colors.border,
+            width: canClaim ? 1.6 : 1.0,
           ),
         ),
         child: Padding(
@@ -115,7 +150,35 @@ class _BadgeTile extends StatelessWidget {
                   ),
                 ),
               ),
-              if (!a.unlocked)
+              if (canClaim)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.coinGold,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    'CLAIM',
+                    style: styles.caption.copyWith(
+                      color: Colors.black,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 9.5,
+                    ),
+                  ),
+                )
+              else if (a.unlocked)
+                Text(
+                  'Claimed ✓',
+                  style: styles.caption.copyWith(
+                    color: colors.success,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 10,
+                  ),
+                )
+              else
                 AppProgressBar(
                   value: a.progress,
                   height: 4,
@@ -145,37 +208,11 @@ class _BadgeIcon extends StatelessWidget {
     return Stack(
       clipBehavior: Clip.none,
       children: [
-        Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: on
-                ? RadialGradient(
-                    colors: [
-                      a.color.withValues(alpha: 0.38),
-                      a.color.withValues(alpha: 0.12),
-                    ],
-                  )
-                : null,
-            color: on ? null : colors.surfaceElevated,
-            border: Border.all(
-              color: on ? a.color : colors.borderStrong,
-              width: on ? 2 : 1,
-            ),
-            boxShadow: [
-              if (on)
-                BoxShadow(
-                  color: a.color.withValues(alpha: 0.35),
-                  blurRadius: size * 0.3,
-                ),
-            ],
-          ),
-          child: Icon(
-            a.icon,
-            size: size * 0.5,
-            color: on ? a.color : colors.textMuted,
-          ),
+        AchievementMedalWidget(
+          artwork: a.artwork,
+          color: a.color,
+          size: size,
+          unlocked: on,
         ),
         if (!on)
           Positioned(
@@ -202,8 +239,14 @@ class _BadgeIcon extends StatelessWidget {
 
 class _BadgeDetail extends StatelessWidget {
   final Achievement achievement;
+  final bool claimed;
+  final VoidCallback? onClaim;
 
-  const _BadgeDetail({required this.achievement});
+  const _BadgeDetail({
+    required this.achievement,
+    required this.claimed,
+    this.onClaim,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -221,20 +264,51 @@ class _BadgeDetail extends StatelessWidget {
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _BadgeIcon(achievement: a, size: 84),
+            Center(child: _BadgeIcon(achievement: a, size: 84)),
             const SizedBox(height: AppSpacing.md),
-            Text(a.title, style: styles.titleLarge),
+            Text(
+              a.title,
+              textAlign: TextAlign.center,
+              style: styles.titleLarge,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               a.description,
               textAlign: TextAlign.center,
               style: styles.bodyMedium.copyWith(color: colors.textSecondary),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.sm,
+                  vertical: 4,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.coinGold.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  'Reward: ${a.rewardLabel}',
+                  style: styles.labelSmall.copyWith(
+                    color: AppColors.coinGold,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ),
             const SizedBox(height: AppSpacing.md),
-            if (a.unlocked)
+            if (a.unlocked && !claimed && onClaim != null)
+              AppButton(
+                label: 'Claim ${a.rewardLabel}',
+                onPressed: onClaim,
+              )
+            else if (a.unlocked)
               Text(
-                'Unlocked!',
+                'Reward Claimed ✓',
+                textAlign: TextAlign.center,
                 style: styles.labelLarge.copyWith(color: colors.success),
               )
             else ...[
@@ -247,6 +321,7 @@ class _BadgeDetail extends StatelessWidget {
               const SizedBox(height: AppSpacing.xs),
               Text(
                 a.progressLabel,
+                textAlign: TextAlign.center,
                 style: styles.labelLarge.copyWith(color: colors.textSecondary),
               ),
             ],

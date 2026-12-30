@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../shared/widgets/app_button.dart';
-import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_text_field.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
-import '../avatar_catalog.dart';
+import '../../../character3d/presentation/character_3d_view.dart';
+import '../../../rewards/application/rewards_controller.dart';
 import '../providers/profile_providers.dart';
 
 class EditProfileScreen extends ConsumerStatefulWidget {
@@ -147,8 +146,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
               children: [
                 _EditPreview(
                   nameController: _nameController,
-                  avatarId: _selectedAvatarId ?? 'default',
                   classLevel: _selectedClassLevel,
+                  cosmetics: Character3dCosmetics.fromShopIds(
+                    avatarId: ref.watch(rewardsProvider).equippedAvatar,
+                    frameId: ref.watch(rewardsProvider).equippedFrame,
+                  ),
                 ),
                 const SizedBox(height: AppSpacing.lg),
                 AppTextField(
@@ -196,63 +198,38 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   onChanged: (value) => setState(() => _selectedBoard = value),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                Text(
-                  'Choose an avatar',
-                  style: context.appTextStyles.titleMedium,
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                Wrap(
-                  spacing: AppSpacing.sm,
-                  runSpacing: AppSpacing.sm,
-                  children: AvatarCatalog.icons.entries.map((entry) {
-                    final isSelected = _selectedAvatarId == entry.key;
-                    return AppPressable(
-                      onTap: () =>
-                          setState(() => _selectedAvatarId = entry.key),
-                      borderRadius: BorderRadius.circular(
-                        AppDimensions.borderRadiusCircular,
-                      ),
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          CircleAvatar(
-                            radius: 30,
-                            backgroundColor: isSelected
-                                ? colors.primary
-                                : colors.surfaceElevated,
-                            child: Icon(
-                              entry.value,
-                              size: 28,
-                              color: isSelected
-                                  ? colors.primaryForeground
-                                  : colors.textSecondary,
-                            ),
-                          ),
-                          if (isSelected)
-                            Positioned(
-                              right: -2,
-                              bottom: -2,
-                              child: Container(
-                                padding: const EdgeInsets.all(2),
-                                decoration: BoxDecoration(
-                                  color: colors.success,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: colors.surface,
-                                    width: 2,
-                                  ),
-                                ),
-                                child: Icon(
-                                  Icons.check_rounded,
-                                  size: 12,
-                                  color: colors.primaryForeground,
-                                ),
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceElevated,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: colors.borderStrong.withValues(alpha: 0.4)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Character3dPoster(height: 52),
+                      const SizedBox(width: AppSpacing.md),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '3D Character · Explorer',
+                              style: context.appTextStyles.labelLarge.copyWith(
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                        ],
+                            Text(
+                              'Customize outfits in Shop · More characters coming soon',
+                              style: context.appTextStyles.caption.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    );
-                  }).toList(),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -267,13 +244,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
 /// you type it, and the class.
 class _EditPreview extends StatelessWidget {
   final TextEditingController nameController;
-  final String avatarId;
   final String? classLevel;
+  final Character3dCosmetics cosmetics;
 
   const _EditPreview({
     required this.nameController,
-    required this.avatarId,
     required this.classLevel,
+    required this.cosmetics,
   });
 
   @override
@@ -283,25 +260,13 @@ class _EditPreview extends StatelessWidget {
 
     return Column(
       children: [
-        Container(
-          width: 96,
-          height: 96,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: colors.surfaceElevated,
-            border: Border.all(color: colors.primary, width: 4),
-            boxShadow: [
-              BoxShadow(
-                color: colors.primary.withValues(alpha: 0.3),
-                blurRadius: 22,
-              ),
-            ],
-          ),
-          child: Icon(
-            AvatarCatalog.iconFor(avatarId),
-            size: 46,
-            color: colors.primary,
-          ),
+        Character3dView(
+          width: 120,
+          height: 136,
+          state: Character3dState.idle,
+          framing: Character3dFraming.full,
+          cosmetics: cosmetics,
+          fallback: const Character3dPoster(height: 120),
         ),
         const SizedBox(height: AppSpacing.sm),
         ValueListenableBuilder<TextEditingValue>(

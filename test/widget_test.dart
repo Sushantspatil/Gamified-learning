@@ -764,12 +764,10 @@ void main() {
         find.widgetWithText(TextFormField, 'Display name'),
         'Ada Lovelace',
       );
-      await tester.tap(find.byIcon(Icons.smart_toy).first);
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
 
       expect(find.text('Ada Lovelace'), findsWidgets);
-      expect(find.byIcon(Icons.smart_toy), findsWidgets);
     },
   );
 

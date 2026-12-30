@@ -394,6 +394,30 @@ class RewardsController extends Notifier<RewardsState> {
     if (gems > 0) _enqueue(CurrencyType.gems, gems, key);
   }
 
+  /// Credits an Achievement reward once per [achievementId]. Returns true if
+  /// newly claimed, false if already claimed.
+  bool grantAchievementReward({
+    required String achievementId,
+    int coins = 0,
+    int gems = 0,
+  }) {
+    final key = 'ach_$achievementId';
+    if (state.processedQuizIds.contains(key)) return false;
+    final ids = [...state.processedQuizIds, key];
+    _commit(
+      state.copyWith(
+        processedQuizIds: ids.length > 100
+            ? ids.sublist(ids.length - 100)
+            : ids,
+        coins: state.coins + coins,
+        gems: state.gems + gems,
+      ),
+    );
+    if (coins > 0) _enqueue(CurrencyType.coins, coins, key);
+    if (gems > 0) _enqueue(CurrencyType.gems, gems, key);
+    return true;
+  }
+
   /// Opens a chest that was earned by playing. The reward is chosen and paid
   /// here, once; an unearned chest pays nothing.
   ChestOpenResult openChest(ChestTier tier) {

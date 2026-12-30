@@ -18,6 +18,7 @@ import '../../features/multiplayer/presentation/screens/multiplayer_screen.dart'
 import '../../features/onboarding/presentation/screens/how_to_play_tutorial_screen.dart';
 import '../../features/onboarding/presentation/screens/profile_setup_screen.dart';
 import '../../features/practice/presentation/screens/practice_screen.dart';
+import '../../features/profile/presentation/screens/achievements_screen.dart';
 import '../../features/profile/presentation/screens/edit_profile_screen.dart';
 import '../../features/profile/presentation/screens/profile_screen.dart';
 import '../../features/profile/presentation/providers/profile_providers.dart';
@@ -217,6 +218,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.shop,
         builder: (context, state) => const ShopScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.achievements,
+        builder: (context, state) => const AchievementsScreen(),
       ),
       GoRoute(
         path: RouteNames.chest,

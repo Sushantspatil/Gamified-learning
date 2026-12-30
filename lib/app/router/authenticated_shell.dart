@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/app_update/presentation/app_update_host.dart';
+import '../../features/profile/presentation/achievements.dart';
 import '../theme/app_dimensions.dart';
 import '../theme/app_elevation.dart';
 import '../theme/app_spacing.dart';
@@ -66,13 +68,14 @@ class AuthenticatedShell extends StatelessWidget {
   }
 }
 
-class _AuthenticatedBottomNavigation extends StatelessWidget {
+class _AuthenticatedBottomNavigation extends ConsumerWidget {
   const _AuthenticatedBottomNavigation();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.themeColors;
     final location = GoRouterState.of(context).matchedLocation;
+    final unclaimedAchievements = ref.watch(unclaimedAchievementsCountProvider);
 
     return SafeArea(
       top: false,
@@ -119,6 +122,9 @@ class _AuthenticatedBottomNavigation extends StatelessWidget {
               label: 'Profile',
               tooltip: 'Profile',
               isActive: location == RouteNames.profile,
+              badgeCount: unclaimedAchievements > 0
+                  ? unclaimedAchievements
+                  : null,
               onTap: () => context.go(RouteNames.profile),
             ),
           ],
@@ -133,6 +139,7 @@ class _BottomNavItem extends StatelessWidget {
   final String label;
   final String tooltip;
   final bool isActive;
+  final int? badgeCount;
   final VoidCallback onTap;
 
   const _BottomNavItem({
@@ -140,6 +147,7 @@ class _BottomNavItem extends StatelessWidget {
     required this.label,
     required this.tooltip,
     required this.isActive,
+    this.badgeCount,
     required this.onTap,
   });
 
@@ -157,17 +165,49 @@ class _BottomNavItem extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                AnimatedContainer(
-                  duration: const Duration(milliseconds: 150),
-                  width: 42,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: isActive
-                        ? colors.primary.withValues(alpha: 0.12)
-                        : Colors.transparent,
-                    borderRadius: AppDimensions.radiusCircular,
-                  ),
-                  child: Icon(icon, color: color, size: 22),
+                Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      width: 42,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: isActive
+                            ? colors.primary.withValues(alpha: 0.12)
+                            : Colors.transparent,
+                        borderRadius: AppDimensions.radiusCircular,
+                      ),
+                      child: Icon(icon, color: color, size: 22),
+                    ),
+                    if (badgeCount != null)
+                      Positioned(
+                        top: -4,
+                        right: -4,
+                        child: Container(
+                          width: 18,
+                          height: 18,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEF4444),
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: Colors.white,
+                              width: 1.6,
+                            ),
+                          ),
+                          child: Text(
+                            '$badgeCount',
+                            style: context.appTextStyles.labelSmall.copyWith(
+                              color: Colors.white,
+                              fontSize: 9.5,
+                              fontWeight: FontWeight.w900,
+                              height: 1,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(

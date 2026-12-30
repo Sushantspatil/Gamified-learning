@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
@@ -16,6 +17,7 @@ import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
+import '../../../career/presentation/providers/career_providers.dart';
 import '../../../character3d/presentation/character_3d_view.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
 import '../../../learning_paths/presentation/providers/learning_path_providers.dart';
@@ -26,7 +28,6 @@ import '../../../streaks/presentation/widgets/streak_week_row.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
 import '../achievements.dart';
 import '../providers/profile_providers.dart';
-import '../widgets/achievements_section.dart';
 import '../widgets/profile_hero.dart';
 import '../widgets/profile_stats_grid.dart';
 
@@ -163,16 +164,25 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 : (activePathId != null
                       ? <String>[activePathId]
                       : const <String>[]);
+            final career = ref.watch(careerProgressProvider);
             final badges = computeAchievements(
               AchievementInputs(
                 gamesPlayed: rewards.processedQuizIds.length,
                 streak: currentStreak,
                 level: profile.level,
                 hasSpun: rewards.lastSpinDate != null,
-                cosmeticsOwned:
-                    rewards.ownedAvatars.length + rewards.ownedFrames.length,
+                careerStepsCompleted: career.completedStepIds.length,
+                careerStars: career.totalStars,
               ),
             );
+            final unlockedCount = badges.where((a) => a.unlocked).length;
+            final unclaimedCount = badges
+                .where(
+                  (a) =>
+                      a.unlocked &&
+                      !rewards.processedQuizIds.contains('ach_${a.id}'),
+                )
+                .length;
             _checkUnlocks(user.id, badges);
 
             final classLine = [
@@ -263,8 +273,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: AppSpacing.lg),
-                  AchievementsSection(items: badges),
-                  const SizedBox(height: AppSpacing.lg),
+                  _NavTile(
+                    key: const Key('profile_achievements_tile'),
+                    icon: Icons.emoji_events_rounded,
+                    title: 'Achievements ($unlockedCount/${badges.length})',
+                    color: AppColors.coinGold,
+                    badgeCount: unclaimedCount > 0 ? unclaimedCount : null,
+                    onTap: () => context.push(RouteNames.achievements),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   _NavTile(
                     icon: Icons.storefront_rounded,
                     title: 'Shop',
@@ -342,12 +359,15 @@ class _NavTile extends StatelessWidget {
   final IconData icon;
   final String title;
   final Color color;
+  final int? badgeCount;
   final VoidCallback onTap;
 
   const _NavTile({
+    super.key,
     required this.icon,
     required this.title,
     required this.color,
+    this.badgeCount,
     required this.onTap,
   });
 
@@ -375,6 +395,28 @@ class _NavTile extends StatelessWidget {
             Expanded(
               child: Text(title, style: context.appTextStyles.labelLarge),
             ),
+            if (badgeCount != null) ...[
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEF4444),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white, width: 1.8),
+                ),
+                child: Text(
+                  '$badgeCount',
+                  style: context.appTextStyles.labelSmall.copyWith(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w900,
+                    height: 1,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+            ],
             Icon(Icons.chevron_right, color: colors.textSecondary),
           ],
         ),

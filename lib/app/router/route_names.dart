@@ -84,6 +84,7 @@ class RouteNames {
   static const String editProfile = '/profile/edit';
   static const String wallet = '/wallet';
   static const String shop = '/shop';
+  static const String achievements = '/achievements';
   static const String chest = '/chest';
   static const String spinWheel = '/spin-wheel';
   static const String multiplayer = '/multiplayer';
