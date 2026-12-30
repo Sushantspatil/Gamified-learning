@@ -560,16 +560,26 @@ class _WindingStepMap extends StatelessWidget {
     required this.onStepTap,
   });
 
-  static const double _rowHeight = 112;
+  static const double _rowHeight = 128;
 
   double _xFactorFor(int index) {
-    // Smooth sine wave across center (-0.42 .. +0.42)
-    return math.sin(index * 1.15) * 0.42;
+    // Smooth sine wave across center (-0.34 .. +0.34)
+    return math.sin(index * 1.1) * 0.34;
   }
 
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
+    final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final zoneCount = (steps.length / 3).ceil();
+
+    const zoneColors = <Color>[
+      Color(0xFF6366F1), // Indigo
+      Color(0xFF06B6D4), // Cyan
+      Color(0xFFF59E0B), // Gold
+      Color(0xFFEC4899), // Rose
+    ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -579,7 +589,7 @@ class _WindingStepMap extends StatelessWidget {
           for (var i = 0; i < steps.length; i++)
             Offset(
               width * (0.5 + _xFactorFor(i)),
-              i * _rowHeight + _rowHeight * 0.45,
+              i * _rowHeight + _rowHeight * 0.5,
             ),
         ];
 
@@ -588,17 +598,83 @@ class _WindingStepMap extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
+              // Themed Candy Crush-style Zone Islands (every 3 steps)
+              for (var z = 0; z < zoneCount; z++)
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  top: z * 3 * _rowHeight + 6,
+                  height:
+                      (math.min((z + 1) * 3, steps.length) - z * 3) *
+                          _rowHeight -
+                      12,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(24),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: [
+                          zoneColors[z % zoneColors.length].withValues(
+                            alpha: isDark ? 0.12 : 0.08,
+                          ),
+                          zoneColors[z % zoneColors.length].withValues(
+                            alpha: isDark ? 0.03 : 0.02,
+                          ),
+                        ],
+                      ),
+                      border: Border.all(
+                        color: zoneColors[z % zoneColors.length].withValues(
+                          alpha: isDark ? 0.22 : 0.16,
+                        ),
+                      ),
+                    ),
+                    child: Align(
+                      alignment: Alignment.topLeft,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12, top: 8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: zoneColors[z % zoneColors.length].withValues(
+                              alpha: isDark ? 0.24 : 0.14,
+                            ),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'ZONE ${z + 1}',
+                            style: styles.caption.copyWith(
+                              color: isDark
+                                  ? Colors.white.withValues(alpha: 0.85)
+                                  : zoneColors[z % zoneColors.length],
+                              fontWeight: FontWeight.w900,
+                              fontSize: 10,
+                              letterSpacing: 0.8,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              // Layered Winding Road
               Positioned.fill(
                 child: CustomPaint(
                   painter: _WindingPathPainter(
                     points: points,
                     steps: steps,
-                    activeColor: colors.primary,
+                    roadBedColor: isDark
+                        ? colors.surfaceElevated
+                        : colors.border.withValues(alpha: 0.45),
                     completedColor: AppColors.coinGold,
                     lockedColor: colors.borderStrong,
                   ),
                 ),
               ),
+              // 3D Tactile Level Medallions
               for (var i = 0; i < steps.length; i++)
                 _CareerStepNode(
                   step: steps[i],
@@ -618,20 +694,26 @@ class _WindingStepMap extends StatelessWidget {
 class _WindingPathPainter extends CustomPainter {
   final List<Offset> points;
   final List<CareerStep> steps;
-  final Color activeColor;
+  final Color roadBedColor;
   final Color completedColor;
   final Color lockedColor;
 
   const _WindingPathPainter({
     required this.points,
     required this.steps,
-    required this.activeColor,
+    required this.roadBedColor,
     required this.completedColor,
     required this.lockedColor,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
+    final bedPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 14
+      ..strokeCap = StrokeCap.round
+      ..color = roadBedColor;
+
     for (var i = 0; i < points.length - 1; i++) {
       final p1 = points[i];
       final p2 = points[i + 1];
@@ -640,16 +722,41 @@ class _WindingPathPainter extends CustomPainter {
         ..moveTo(p1.dx, p1.dy)
         ..cubicTo(p1.dx, midY, p2.dx, midY, p2.dx, p2.dy);
 
-      final isDone = steps[i].status == CareerStepStatus.completed;
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 5
-        ..strokeCap = StrokeCap.round
-        ..color = isDone
-            ? completedColor.withValues(alpha: 0.75)
-            : lockedColor.withValues(alpha: 0.45);
+      // Outer road bed
+      canvas.drawPath(path, bedPaint);
 
-      canvas.drawPath(path, paint);
+      final isDone = steps[i].status == CareerStepStatus.completed;
+      if (isDone) {
+        final glowPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 7
+          ..strokeCap = StrokeCap.round
+          ..color = completedColor.withValues(alpha: 0.9);
+        final highlightPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 2.5
+          ..strokeCap = StrokeCap.round
+          ..color = Colors.white.withValues(alpha: 0.55);
+        canvas.drawPath(path, glowPaint);
+        canvas.drawPath(path, highlightPaint);
+      } else {
+        // Dashed stepping-stone track for upcoming segments
+        final dashPaint = Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 4.5
+          ..strokeCap = StrokeCap.round
+          ..color = lockedColor.withValues(alpha: 0.55);
+        for (final metric in path.computeMetrics()) {
+          var distance = 0.0;
+          const dashLength = 7.0;
+          const gapLength = 8.0;
+          while (distance < metric.length) {
+            final next = math.min(distance + dashLength, metric.length);
+            canvas.drawPath(metric.extractPath(distance, next), dashPaint);
+            distance += dashLength + gapLength;
+          }
+        }
+      }
     }
   }
 
@@ -677,113 +784,219 @@ class _CareerStepNode extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.themeColors;
     final styles = context.appTextStyles;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final isCompleted = step.status == CareerStepStatus.completed;
     final isCurrent = step.status == CareerStepStatus.current;
     final isLocked = step.status == CareerStepStatus.locked;
 
-    final nodeSize = isCurrent ? 64.0 : 56.0;
-    final bgColor = isCompleted
+    final nodeSize = isCurrent ? 68.0 : 58.0;
+    final topColor = isCompleted
+        ? const Color(0xFFFDE047)
+        : isCurrent
+        ? colors.primary
+        : isDark
+        ? const Color(0xFF2B3252)
+        : const Color(0xFFE2E8F0);
+    final baseColor = isCompleted
         ? AppColors.coinGold
         : isCurrent
-        ? colors.primary
-        : colors.surfaceElevated;
-    final borderColor = isCompleted
-        ? const Color(0xFFF59E0B)
+        ? colors.primary.withValues(alpha: 0.85)
+        : isDark
+        ? colors.surfaceElevated
+        : const Color(0xFFCBD5E1);
+    final lipColor = isCompleted
+        ? const Color(0xFFB45309)
         : isCurrent
-        ? colors.primary
-        : colors.borderStrong;
+        ? const Color(0xFF3730A3)
+        : isDark
+        ? const Color(0xFF15192D)
+        : const Color(0xFF94A3B8);
 
     final labelLeft = center.dx > maxWidth * 0.52;
-    const labelWidth = 136.0;
+    const labelWidth = 148.0;
     final labelX = labelLeft
-        ? (center.dx - nodeSize / 2 - labelWidth - 10).clamp(
-            0.0,
-            maxWidth - labelWidth,
+        ? (center.dx - nodeSize / 2 - labelWidth - 12).clamp(
+            8.0,
+            maxWidth - labelWidth - 8,
           )
-        : (center.dx + nodeSize / 2 + 10).clamp(0.0, maxWidth - labelWidth);
+        : (center.dx + nodeSize / 2 + 12).clamp(
+            8.0,
+            maxWidth - labelWidth - 8,
+          );
 
     return Stack(
       clipBehavior: Clip.none,
       children: [
+        // 3D Medallion Button
         Positioned(
           left: center.dx - nodeSize / 2,
           top: center.dy - nodeSize / 2,
-          child: AppPressable(
-            key: Key('career_step_${step.stepNumber}'),
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(nodeSize / 2),
-            child: Container(
-              width: nodeSize,
-              height: nodeSize,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: bgColor,
-                border: Border.all(color: borderColor, width: 3),
-                boxShadow: isCurrent
-                    ? [
-                        BoxShadow(
-                          color: colors.primary.withValues(alpha: 0.45),
-                          blurRadius: 16,
-                          spreadRadius: 2,
+          child: TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0.92, end: 1.0),
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutBack,
+            builder: (context, scale, child) =>
+                Transform.scale(scale: scale, child: child),
+            child: AppPressable(
+              key: Key('career_step_${step.stepNumber}'),
+              onTap: onTap,
+              borderRadius: BorderRadius.circular(nodeSize / 2),
+              child: SizedBox(
+                width: nodeSize,
+                height: nodeSize + 5,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    // 3D Bottom Lip
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 5,
+                      height: nodeSize,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: lipColor,
+                          boxShadow: [
+                            BoxShadow(
+                              color: isCurrent
+                                  ? colors.primary.withValues(alpha: 0.45)
+                                  : Colors.black.withValues(
+                                      alpha: isDark ? 0.4 : 0.16,
+                                    ),
+                              blurRadius: isCurrent ? 18 : 8,
+                              spreadRadius: isCurrent ? 2 : 0,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
                         ),
-                      ]
-                    : null,
-              ),
-              child: Icon(
-                isCompleted
-                    ? Icons.check_rounded
-                    : step.isMilestone
-                    ? Icons.emoji_events_rounded
-                    : isLocked
-                    ? Icons.lock_rounded
-                    : Icons.play_arrow_rounded,
-                color: isCompleted
-                    ? Colors.black
-                    : isCurrent
-                    ? Colors.white
-                    : colors.textMuted,
-                size: isCurrent ? 30 : 24,
+                      ),
+                    ),
+                    // Top Glossy Medallion Face
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      height: nodeSize,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [topColor, baseColor],
+                          ),
+                          border: Border.all(
+                            color: Colors.white.withValues(
+                              alpha: isLocked ? 0.2 : 0.65,
+                            ),
+                            width: 2.5,
+                          ),
+                        ),
+                        child: Center(
+                          child: step.isMilestone && !isCompleted
+                              ? Icon(
+                                  Icons.emoji_events_rounded,
+                                  color: isCurrent
+                                      ? Colors.white
+                                      : colors.textMuted,
+                                  size: isCurrent ? 30 : 25,
+                                )
+                              : Text(
+                                  '${step.stepNumber}',
+                                  style: styles.titleLarge.copyWith(
+                                    color: isCompleted
+                                        ? const Color(0xFF451A03)
+                                        : isCurrent
+                                        ? Colors.white
+                                        : colors.textMuted,
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: isCurrent ? 24 : 20,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    // Corner Status Badge (Check / Lock / Milestone Prize)
+                    if (isCompleted || isLocked)
+                      Positioned(
+                        right: -2,
+                        bottom: 2,
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isCompleted
+                                ? const Color(0xFF10B981)
+                                : colors.surfaceElevated,
+                            border: Border.all(
+                              color: isCompleted
+                                  ? Colors.white
+                                  : colors.borderStrong,
+                              width: 2,
+                            ),
+                          ),
+                          child: Icon(
+                            isCompleted
+                                ? Icons.check_rounded
+                                : Icons.lock_rounded,
+                            size: 12,
+                            color: isCompleted
+                                ? Colors.white
+                                : colors.textMuted,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ),
         ),
+        // Curved 3-Star Mastery Arc on Completed Steps
         if (isCompleted && step.stars > 0)
           Positioned(
-            left: center.dx - 24,
-            top: center.dy + nodeSize / 2 + 2,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-              decoration: BoxDecoration(
-                color: colors.surfaceElevated,
-                borderRadius: BorderRadius.circular(999),
-                border: Border.all(
-                  color: AppColors.coinGold.withValues(alpha: 0.6),
-                ),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var s = 1; s <= 3; s++)
-                    Icon(
+            left: center.dx - 28,
+            top: center.dy + nodeSize / 2 + 4,
+            width: 56,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var s = 1; s <= 3; s++)
+                  Transform.translate(
+                    offset: Offset(0, s == 2 ? 3.0 : 0.0),
+                    child: Icon(
                       Icons.star_rounded,
-                      size: 12,
+                      size: s == 2 ? 17 : 14,
                       color: s <= step.stars
                           ? AppColors.coinGold
-                          : colors.borderStrong,
+                          : colors.borderStrong.withValues(alpha: 0.6),
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           ),
+        // Floating Player Avatar Pin on Current Step
         if (isCurrent)
           Positioned(
-            left: center.dx - 24,
-            top: center.dy - nodeSize / 2 - 24,
+            left: center.dx - 28,
+            top: center.dy - nodeSize / 2 - 28,
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
               decoration: BoxDecoration(
-                color: colors.primary,
+                gradient: LinearGradient(
+                  colors: [colors.primary, const Color(0xFF4F46E5)],
+                ),
                 borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: Colors.white, width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.primary.withValues(alpha: 0.45),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -806,39 +1019,77 @@ class _CareerStepNode extends StatelessWidget {
               ),
             ),
           ),
+        // Floating Callout Pill for Step Number & Chapter Title
         Positioned(
           left: labelX,
-          top: center.dy - 22,
+          top: center.dy - 26,
           width: labelWidth,
           child: GestureDetector(
             onTap: onTap,
-            child: Column(
-              crossAxisAlignment: labelLeft
-                  ? CrossAxisAlignment.end
-                  : CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Step ${step.stepNumber}',
-                  style: styles.caption.copyWith(
-                    color: isCurrent
-                        ? colors.primary
-                        : isCompleted
-                        ? AppColors.coinGold
-                        : colors.textSecondary,
-                    fontWeight: FontWeight.w900,
-                  ),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                color: (isDark ? colors.surfaceElevated : colors.surface)
+                    .withValues(alpha: isLocked ? 0.72 : 0.94),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isCurrent
+                      ? colors.primary.withValues(alpha: 0.6)
+                      : isCompleted
+                      ? AppColors.coinGold.withValues(alpha: 0.45)
+                      : colors.borderStrong.withValues(alpha: 0.5),
                 ),
-                Text(
-                  step.title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: labelLeft ? TextAlign.end : TextAlign.start,
-                  style: styles.labelSmall.copyWith(
-                    color: isLocked ? colors.textMuted : colors.textPrimary,
-                    fontWeight: FontWeight.w700,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: isDark ? 0.25 : 0.06),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
                   ),
-                ),
-              ],
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: labelLeft
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Step ${step.stepNumber}',
+                        style: styles.caption.copyWith(
+                          color: isCurrent
+                              ? colors.primary
+                              : isCompleted
+                              ? (isDark
+                                    ? AppColors.coinGold
+                                    : const Color(0xFFB45309))
+                              : colors.textSecondary,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if (step.isMilestone) ...[
+                        const SizedBox(width: 4),
+                        Icon(
+                          Icons.card_giftcard_rounded,
+                          size: 12,
+                          color: AppColors.coinGold,
+                        ),
+                      ],
+                    ],
+                  ),
+                  Text(
+                    step.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: labelLeft ? TextAlign.end : TextAlign.start,
+                    style: styles.labelSmall.copyWith(
+                      color: isLocked ? colors.textMuted : colors.textPrimary,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
