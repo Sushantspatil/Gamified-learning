@@ -14,6 +14,7 @@ import '../../../rewards/application/rewards_controller.dart';
 import '../../../streaks/presentation/providers/streak_providers.dart';
 import '../achievements.dart';
 import '../providers/profile_providers.dart';
+import '../widgets/achievement_unlock_banner.dart';
 import '../widgets/achievements_section.dart';
 
 /// Dedicated Achievements showcase screen (similar to Shop), keeping the
@@ -121,15 +122,12 @@ class AchievementsScreen extends ConsumerWidget {
                         gems: a.rewardGems,
                       );
                   if (granted) {
-                    ScaffoldMessenger.of(context)
-                      ..hideCurrentSnackBar()
-                      ..showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            'Claimed ${a.rewardLabel} for ${a.title}!',
-                          ),
-                        ),
-                      );
+                    showAchievementUnlockBanner(
+                      context,
+                      achievement: a,
+                      headerText: 'REWARD CLAIMED!',
+                      subtitleOverride: a.rewardLabel,
+                    );
                   }
                 },
               ),

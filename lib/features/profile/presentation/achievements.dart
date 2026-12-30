@@ -10,13 +10,10 @@ import 'providers/profile_providers.dart';
 enum AchievementArtwork {
   firstSpark,
   arenaContender,
-  quizMaster,
   grandChampion,
   flameKeeper,
   unstoppable,
   careerConqueror,
-  starCollector,
-  risingStar,
   luckySpinner,
 }
 
@@ -81,11 +78,10 @@ class Achievement {
   }
 }
 
-/// The full SkillVerse achievement list.
+/// The active SkillVerse achievement list.
 List<Achievement> computeAchievements(AchievementInputs i) {
   const green = Color(0xFF10B981);
   const orange = Color(0xFFFF8A1F);
-  const purple = Color(0xFF7C3AED);
   const gold = Color(0xFFFFB82E);
   const cyan = Color(0xFF06B6D4);
   const crimson = Color(0xFFEF4444);
@@ -111,17 +107,6 @@ List<Achievement> computeAchievements(AchievementInputs i) {
       current: i.gamesPlayed,
       target: 10,
       rewardCoins: 40,
-    ),
-    Achievement(
-      id: 'fifty_games',
-      title: 'Quiz Master',
-      description: 'Finish 50 quiz games.',
-      artwork: AchievementArtwork.quizMaster,
-      color: purple,
-      current: i.gamesPlayed,
-      target: 50,
-      rewardCoins: 80,
-      rewardGems: 10,
     ),
     Achievement(
       id: 'seventy_games',
@@ -165,28 +150,6 @@ List<Achievement> computeAchievements(AchievementInputs i) {
       target: 10,
       rewardCoins: 100,
       rewardGems: 15,
-    ),
-    Achievement(
-      id: 'career_stars_10',
-      title: 'Star Collector',
-      description: 'Earn 10 stars in Career Mode.',
-      artwork: AchievementArtwork.starCollector,
-      color: gold,
-      current: i.careerStars,
-      target: 10,
-      rewardCoins: 60,
-      rewardGems: 5,
-    ),
-    Achievement(
-      id: 'level_5',
-      title: 'Rising Star',
-      description: 'Reach Level 5.',
-      artwork: AchievementArtwork.risingStar,
-      color: cyan,
-      current: i.level,
-      target: 5,
-      rewardCoins: 60,
-      rewardGems: 5,
     ),
     Achievement(
       id: 'first_spin',

@@ -28,6 +28,7 @@ import '../../../streaks/presentation/widgets/streak_week_row.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
 import '../achievements.dart';
 import '../providers/profile_providers.dart';
+import '../widgets/achievement_unlock_banner.dart';
 import '../widgets/profile_hero.dart';
 import '../widgets/profile_stats_grid.dart';
 
@@ -70,17 +71,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       if (fresh.isEmpty) return;
       storage.setString(key, {...seen, ...unlocked.map((a) => a.id)}.join(','));
       setState(() => _celebrateTick++);
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              fresh.length == 1
-                  ? 'New badge unlocked: ${fresh.first.title}!'
-                  : '${fresh.length} new badges unlocked!',
-            ),
-          ),
-        );
+      showAchievementUnlockBanner(
+        context,
+        achievement: fresh.first,
+        headerText: fresh.length == 1
+            ? 'ACHIEVEMENT UNLOCKED!'
+            : '${fresh.length} ACHIEVEMENTS UNLOCKED!',
+        actionLabel: 'CLAIM',
+        onTap: () {
+          if (mounted) {
+            context.push(RouteNames.achievements);
+          }
+        },
+      );
     });
   }
 
@@ -272,21 +275,33 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: AppSpacing.lg),
-                  _NavTile(
-                    key: const Key('profile_achievements_tile'),
-                    icon: Icons.emoji_events_rounded,
-                    title: 'Achievements ($unlockedCount/${badges.length})',
-                    color: AppColors.coinGold,
-                    badgeCount: unclaimedCount > 0 ? unclaimedCount : null,
-                    onTap: () => context.push(RouteNames.achievements),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  _NavTile(
-                    icon: Icons.storefront_rounded,
-                    title: 'Shop',
-                    color: colors.primary,
-                    onTap: () => context.push(RouteNames.shop),
+                  const SizedBox(height: AppSpacing.md),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _NavTile(
+                          key: const Key('profile_achievements_tile'),
+                          icon: Icons.emoji_events_rounded,
+                          title: 'Achievements',
+                          subtitle: '$unlockedCount/${badges.length} unlocked',
+                          color: AppColors.coinGold,
+                          badgeCount: unclaimedCount > 0
+                              ? unclaimedCount
+                              : null,
+                          onTap: () => context.push(RouteNames.achievements),
+                        ),
+                      ),
+                      const SizedBox(width: AppSpacing.ms),
+                      Expanded(
+                        child: _NavTile(
+                          icon: Icons.storefront_rounded,
+                          title: 'Shop',
+                          subtitle: 'Outfits & frames',
+                          color: colors.primary,
+                          onTap: () => context.push(RouteNames.shop),
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _SettingsCard(email: user.email),
@@ -358,6 +373,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 class _NavTile extends StatelessWidget {
   final IconData icon;
   final String title;
+  final String subtitle;
   final Color color;
   final int? badgeCount;
   final VoidCallback onTap;
@@ -366,6 +382,7 @@ class _NavTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
+    required this.subtitle,
     required this.color,
     this.badgeCount,
     required this.onTap,
@@ -374,29 +391,60 @@ class _NavTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = context.themeColors;
+    final styles = context.appTextStyles;
 
     return AppPressable(
       onTap: onTap,
       borderRadius: AppDimensions.radiusCard,
-      child: AppCard(
-        padding: const EdgeInsets.all(AppSpacing.ms),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.16),
-                shape: BoxShape.circle,
-              ),
-              child: Icon(icon, color: color, size: 20),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          AppCard(
+            padding: const EdgeInsets.all(AppSpacing.ms),
+            child: Row(
+              children: [
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.16),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.labelLarge.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        subtitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: styles.caption.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: AppSpacing.sm),
-            Expanded(
-              child: Text(title, style: context.appTextStyles.labelLarge),
-            ),
-            if (badgeCount != null) ...[
-              Container(
+          ),
+          if (badgeCount != null)
+            Positioned(
+              top: -5,
+              right: -5,
+              child: Container(
                 width: 22,
                 height: 22,
                 alignment: Alignment.center,
@@ -407,7 +455,7 @@ class _NavTile extends StatelessWidget {
                 ),
                 child: Text(
                   '$badgeCount',
-                  style: context.appTextStyles.labelSmall.copyWith(
+                  style: styles.labelSmall.copyWith(
                     color: Colors.white,
                     fontSize: 10,
                     fontWeight: FontWeight.w900,
@@ -415,11 +463,8 @@ class _NavTile extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: AppSpacing.xs),
-            ],
-            Icon(Icons.chevron_right, color: colors.textSecondary),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

@@ -88,6 +88,7 @@ flutter:
     - assets/chests/rive/
     - assets/icons/
     - assets/badges/
+    - assets/achievements/
     - assets/animations/
     - assets/fonts/
     - assets/audio/
