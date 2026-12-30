@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../domain/monetization_models.dart';
 import '../providers/monetization_providers.dart';
 
@@ -37,9 +38,11 @@ Future<void> runAdReward(
     );
     return;
   }
-  ScaffoldMessenger.of(context)
-    ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(result.message)));
+  showTopToast(
+    context,
+    message: result.message,
+    tone: AppToastTone.info,
+  );
 }
 
 class _RewardInfo {

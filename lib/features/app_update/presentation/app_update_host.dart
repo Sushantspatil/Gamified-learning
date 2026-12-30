@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/app_top_toast.dart';
 import '../application/app_update_providers.dart';
 
 /// Wraps the signed-in tabs and suggests updating when a newer version of the
@@ -91,15 +92,11 @@ class _AppUpdateHostState extends ConsumerState<AppUpdateHost>
 
     final ok = await prompt.startUpdate();
     if (ok || !mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The update could not start. You can update from Google Play.',
-          ),
-        ),
-      );
+    showTopToast(
+      context,
+      message: 'The update could not start. You can update from Google Play.',
+      tone: AppToastTone.warning,
+    );
   }
 
   @override

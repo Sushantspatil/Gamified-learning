@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_avatar.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../domain/entities/multiplayer_models.dart';
 import '../providers/multiplayer_providers.dart';
@@ -31,7 +32,6 @@ class _MultiplayerScreenState extends ConsumerState<MultiplayerScreen> {
   @override
   Widget build(BuildContext context) {
     final roomState = ref.watch(multiplayerRoomControllerProvider);
-    final colors = context.themeColors;
 
     ref.listen<MultiplayerRoomState>(multiplayerRoomControllerProvider, (
       previous,
@@ -39,14 +39,11 @@ class _MultiplayerScreenState extends ConsumerState<MultiplayerScreen> {
     ) {
       final err = next.errorMessage;
       if (err != null && err != previous?.errorMessage) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(err),
-              backgroundColor: colors.surfaceElevated,
-            ),
-          );
+        showTopToast(
+          context,
+          message: err,
+          tone: AppToastTone.error,
+        );
         ref.read(multiplayerRoomControllerProvider.notifier).clearError();
       }
     });
@@ -819,15 +816,13 @@ class _MultiplayerLobbyView extends ConsumerWidget {
                                         Clipboard.setData(
                                           ClipboardData(text: state.roomCode),
                                         );
-                                        ScaffoldMessenger.of(context)
-                                          ..hideCurrentSnackBar()
-                                          ..showSnackBar(
-                                            SnackBar(
-                                              content: Text(
-                                                'Copied room code ${state.roomCode}',
-                                              ),
-                                            ),
-                                          );
+                                        showTopToast(
+                                          context,
+                                          message:
+                                              'Copied room code ${state.roomCode}',
+                                          tone: AppToastTone.success,
+                                          icon: Icons.copy_rounded,
+                                        );
                                       },
                                     ),
                                   ],
@@ -1851,13 +1846,12 @@ class _MultiplayerPodiumView extends ConsumerWidget {
                 onPressed: () {
                   Clipboard.setData(ClipboardData(text: shareText));
                   Navigator.of(sheetContext).pop();
-                  ScaffoldMessenger.of(context)
-                    ..hideCurrentSnackBar()
-                    ..showSnackBar(
-                      const SnackBar(
-                        content: Text('Result caption copied to clipboard!'),
-                      ),
-                    );
+                  showTopToast(
+                    context,
+                    message: 'Result caption copied to clipboard!',
+                    tone: AppToastTone.success,
+                    icon: Icons.copy_rounded,
+                  );
                 },
               ),
             ],

@@ -7,6 +7,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../character3d/presentation/character_3d_view.dart';
@@ -100,9 +101,11 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       if (mounted) Navigator.of(context).pop();
     } on AppException catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(error.message)));
+      showTopToast(
+        context,
+        message: error.message,
+        tone: AppToastTone.error,
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }

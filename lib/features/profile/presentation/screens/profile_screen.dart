@@ -303,22 +303,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: AppSpacing.lg),
+                  const SizedBox(height: AppSpacing.md),
                   _SettingsCard(email: user.email),
                   const SizedBox(height: AppSpacing.md),
-                  Center(
-                    child: TextButton.icon(
-                      onPressed: _logout,
-                      icon: Icon(
-                        Icons.logout_rounded,
-                        size: 18,
-                        color: colors.error,
+                  AppPressable(
+                    onTap: _logout,
+                    borderRadius: AppDimensions.radiusCard,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: AppSpacing.ms,
+                        horizontal: AppSpacing.md,
                       ),
-                      label: Text(
-                        'Logout',
-                        style: context.appTextStyles.labelLarge.copyWith(
-                          color: colors.error,
+                      decoration: BoxDecoration(
+                        color: colors.error.withValues(alpha: 0.08),
+                        borderRadius: AppDimensions.radiusCard,
+                        border: Border.all(
+                          color: colors.error.withValues(alpha: 0.30),
                         ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.logout_rounded,
+                            size: 18,
+                            color: colors.error,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            'Logout',
+                            style: context.appTextStyles.labelLarge.copyWith(
+                              color: colors.error,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -487,44 +506,96 @@ class _SettingsCard extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Settings',
-            style: styles.titleMedium.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
               Icon(
-                Icons.alternate_email_rounded,
-                size: 20,
-                color: colors.textSecondary,
+                Icons.tune_rounded,
+                size: 18,
+                color: colors.primary,
               ),
-              const SizedBox(width: AppSpacing.sm),
-              Expanded(
-                child: Text(
-                  email,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: styles.bodyMedium,
-                ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                'Settings',
+                style: styles.titleMedium.copyWith(fontWeight: FontWeight.w800),
               ),
             ],
           ),
-          const Divider(height: AppSpacing.lg),
-          // A plain row (not a list tile): a list tile inside a coloured card
-          // hides its own ink and trips a debug check.
+          const SizedBox(height: AppSpacing.md),
           Row(
             children: [
-              Icon(Icons.volume_up_rounded, color: colors.primary, size: 20),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.alternate_email_rounded,
+                  size: 18,
+                  color: colors.primary,
+                ),
+              ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Sound Effects', style: styles.bodyMedium),
+                    Text(
+                      'Account',
+                      style: styles.caption.copyWith(
+                        color: colors.textSecondary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: styles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Divider(
+            height: AppSpacing.lg,
+            color: colors.border.withValues(alpha: 0.35),
+          ),
+          // A plain row (not a list tile): a list tile inside a coloured card
+          // hides its own ink and trips a debug check.
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.primary.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.volume_up_rounded,
+                  color: colors.primary,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sound Effects',
+                      style: styles.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                     Text(
                       'Game audio and interactive feedback',
-                      style: styles.bodySmall.copyWith(
+                      style: styles.caption.copyWith(
                         color: colors.textSecondary,
                       ),
                     ),
@@ -541,6 +612,10 @@ class _SettingsCard extends ConsumerWidget {
                 },
               ),
             ],
+          ),
+          Divider(
+            height: AppSpacing.lg,
+            color: colors.border.withValues(alpha: 0.35),
           ),
           const ReminderSettingsRow(),
         ],

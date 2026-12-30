@@ -8,6 +8,7 @@ import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../wallet/domain/entities/currency_type.dart';
 import '../../../wallet/presentation/providers/wallet_providers.dart';
@@ -120,8 +121,10 @@ class _GamePowerUpBarState extends ConsumerState<GamePowerUpBar> {
       if (!mounted) return;
 
       if (!didDebit) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Not enough coins for ${action.label}.')),
+        showTopToast(
+          context,
+          message: 'Not enough coins for ${action.label}.',
+          tone: AppToastTone.warning,
         );
         return;
       }

@@ -11,6 +11,7 @@ import '../../../app/theme/app_theme_colors.dart';
 import '../../../app/theme/app_typography.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../../../shared/widgets/app_progress_bar.dart';
+import '../../../shared/widgets/app_top_toast.dart';
 import '../../daily_missions/presentation/providers/daily_mission_providers.dart';
 import '../domain/daily_ring.dart';
 import '../domain/next_step.dart';
@@ -118,9 +119,11 @@ class _NextStepBodyState extends ConsumerState<_NextStepBody> {
     final problem = await collectNextStep(ref, step);
     if (!mounted) return;
     setState(() => _collecting = false);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(problem ?? '$label collected!')));
+    showTopToast(
+      context,
+      message: problem ?? '$label collected!',
+      tone: problem == null ? AppToastTone.success : AppToastTone.error,
+    );
   }
 
   @override

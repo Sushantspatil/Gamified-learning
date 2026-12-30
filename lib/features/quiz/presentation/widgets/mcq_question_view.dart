@@ -12,6 +12,7 @@ import '../../../../core/audio/game_sound.dart';
 import '../../../../core/errors/app_exception.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/game_header.dart';
 import '../../../questions/domain/entities/answer.dart';
 import '../../../questions/domain/entities/question.dart';
@@ -218,9 +219,11 @@ class _McqQuestionViewState extends ConsumerState<McqQuestionView>
   }
 
   void _showPowerUpMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showTopToast(
+      context,
+      message: message,
+      tone: AppToastTone.warning,
+    );
   }
 
   void _showHint() {

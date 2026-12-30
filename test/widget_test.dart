@@ -548,19 +548,15 @@ void main() {
     await tester.tap(find.byTooltip('Career'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Career Mode'), findsOneWidget);
+    expect(find.byKey(const Key('career_step_1')), findsOneWidget);
     expect(find.text('Step 1'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('career_step_1')));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('career_step_play')), findsOneWidget);
-    expect(find.byKey(const Key('career_step_complete')), findsOneWidget);
-
-    await tester.tap(find.byKey(const Key('career_step_complete')));
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('1 / '), findsOneWidget);
+    expect(find.byKey(const Key('career_step_complete')), findsNothing);
+    expect(find.textContaining('0 / '), findsOneWidget);
   });
 
   testWidgets('Play setup filters topics and launches Match It', (

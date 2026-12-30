@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_card.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../data/store_billing_service.dart';
 import '../../domain/monetization_models.dart';
 import '../providers/monetization_providers.dart';
@@ -36,9 +37,11 @@ class _StoreSectionState extends ConsumerState<StoreSection> {
     ref.listen<BillingState>(billingControllerProvider, (prev, next) {
       final message = next.message;
       if (message != null && next.messageSeq != (prev?.messageSeq ?? 0)) {
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(message)));
+        showTopToast(
+          context,
+          message: message,
+          tone: AppToastTone.info,
+        );
       }
     });
     final billing = ref.watch(billingControllerProvider);

@@ -12,6 +12,7 @@ import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/app_progress_bar.dart';
 import '../../../../shared/widgets/app_text_field.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../character3d/presentation/character_3d_view.dart';
@@ -65,9 +66,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
 
     ref.listen(profileControllerProvider, (previous, next) {
       if (next.hasError && !next.isLoading) {
-        ScaffoldMessenger.of(
+        showTopToast(
           context,
-        ).showSnackBar(SnackBar(content: Text(next.error.toString())));
+          message: next.error.toString(),
+          tone: AppToastTone.error,
+        );
       }
     });
 
@@ -193,9 +196,11 @@ class _ProfileSetupScreenState extends ConsumerState<ProfileSetupScreen> {
       } on ValidationException catch (error) {
         // e.g. the name is already taken: stay here and say why.
         if (!mounted) return;
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(error.message)));
+        showTopToast(
+          context,
+          message: error.message,
+          tone: AppToastTone.error,
+        );
         return;
       }
     }
@@ -329,13 +334,12 @@ class _AvatarStep extends StatelessWidget {
           for (final label in upcomingSlots)
             AppPressable(
               onTap: () {
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text('More 3D characters are coming soon!'),
-                    ),
-                  );
+                showTopToast(
+                  context,
+                  message: 'More 3D characters are coming soon!',
+                  tone: AppToastTone.info,
+                  icon: Icons.auto_awesome_rounded,
+                );
               },
               borderRadius: BorderRadius.circular(20),
               child: Container(

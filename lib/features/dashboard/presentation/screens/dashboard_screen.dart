@@ -13,7 +13,6 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/animated_count_text.dart';
-import '../../../../shared/widgets/app_avatar.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
 import '../../../../shared/widgets/currency_icon.dart';
@@ -24,7 +23,6 @@ import '../../../authentication/presentation/providers/auth_providers.dart';
 import '../../../chests/presentation/chest_style.dart';
 import '../../../chests/presentation/widgets/chest_progress_track.dart';
 import '../../../multiplayer/presentation/providers/multiplayer_providers.dart';
-import '../../../profile/presentation/avatar_catalog.dart';
 import '../../../profile/presentation/providers/profile_providers.dart';
 import '../../../rewards/domain/rewards_models.dart';
 import '../../../streaks/domain/entities/streak.dart';
@@ -250,49 +248,7 @@ class _LevelAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        AppAvatar(
-          fallbackIcon: AvatarCatalog.iconFor(avatarId),
-          size: AppDimensions.avatarSizeMd,
-        ),
-        Positioned(
-          right: -7,
-          top: -7,
-          child: RankBadgeWidget(level: level, size: 22),
-        ),
-        Positioned(
-          right: -8,
-          bottom: -4,
-          child: Semantics(
-            label: 'Level',
-            value: '$level',
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.primary,
-                borderRadius: AppDimensions.radiusCircular,
-                border: Border.all(color: colors.surface, width: 2),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 6,
-                  vertical: 1,
-                ),
-                child: Text(
-                  'Lv $level',
-                  style: AppTypography.badge.copyWith(
-                    color: colors.primaryForeground,
-                    fontSize: 10,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
+    return RankBadgeWidget(level: level, size: 48);
   }
 }
 

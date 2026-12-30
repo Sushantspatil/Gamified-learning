@@ -4,14 +4,12 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_colors.dart';
-import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_pressable.dart';
-import '../../../../shared/widgets/app_progress_bar.dart';
-import '../../../../shared/widgets/game_scaffold.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../chapters/presentation/providers/chapter_providers.dart';
 import '../../../learning_paths/domain/entities/learning_path.dart';
@@ -29,14 +27,14 @@ class CareerScreen extends ConsumerWidget {
     final subjectsAsync = ref.watch(learningPathsProvider);
     final avatarId =
         ref.watch(profileControllerProvider).valueOrNull?.avatarId ?? 'robot';
+    final colors = context.themeColors;
 
-    return GameScaffold(
-      appBar: AppBar(
-        title: const Text('Career Mode'),
-        actions: const [ThemeModeMenu(), SizedBox(width: AppSpacing.sm)],
-      ),
-      body: SafeArea(
-        child: subjectsAsync.when(
+    return Scaffold(
+      backgroundColor: colors.surface,
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: subjectsAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => _CareerEmptyState(
             message: 'Could not load your career journey.',
@@ -69,18 +67,6 @@ class CareerScreen extends ConsumerWidget {
             final completedCount = previewSteps
                 .where((s) => s.status == CareerStepStatus.completed)
                 .length;
-            final earnedStars = previewSteps.fold<int>(
-              0,
-              (sum, s) => sum + s.stars,
-            );
-            final maxStars = previewSteps.length * 3;
-            CareerStep? nextMilestone;
-            for (final s in previewSteps) {
-              if (s.isMilestone && s.status != CareerStepStatus.completed) {
-                nextMilestone = s;
-                break;
-              }
-            }
 
             CareerStep? currentStep;
             for (final s in previewSteps) {
@@ -94,24 +80,11 @@ class CareerScreen extends ConsumerWidget {
             return Stack(
               children: [
                 ListView(
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.sm,
-                    AppSpacing.md,
-                    124,
-                  ),
+                  padding: EdgeInsets.zero,
                   children: [
-                    _CareerHeroCard(
-                      completed: completedCount,
-                      total: previewSteps.length,
-                      earnedStars: earnedStars,
-                      maxStars: maxStars,
-                      nextMilestoneStep: nextMilestone?.stepNumber,
-                    ),
-                    const SizedBox(height: AppSpacing.lg),
                     chaptersAsync.when(
                       loading: () => const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 48),
+                        padding: EdgeInsets.symmetric(vertical: 96),
                         child: Center(child: CircularProgressIndicator()),
                       ),
                       error: (error, _) => _CareerEmptyState(
@@ -133,6 +106,8 @@ class CareerScreen extends ConsumerWidget {
                         return CareerHexMap(
                           steps: steps,
                           avatarId: avatarId,
+                          topPadding: MediaQuery.paddingOf(context).top + 28,
+                          bottomPadding: 132,
                           onStepTap: (step) => _onStepTap(context, ref, step),
                         );
                       },
@@ -146,6 +121,8 @@ class CareerScreen extends ConsumerWidget {
                     bottom: AppSpacing.sm,
                     child: _StickyPlayBar(
                       step: currentStep,
+                      completedCount: completedCount,
+                      totalCount: previewSteps.length,
                       onPlay: () {
                         ref.read(activeCareerStepProvider.notifier).state =
                             currentStep;
@@ -162,21 +139,46 @@ class CareerScreen extends ConsumerWidget {
             );
           },
         ),
+          ),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: MediaQuery.paddingOf(context).top + 26,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      colors.surface.withValues(alpha: 0.82),
+                      colors.surface.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: MediaQuery.paddingOf(context).top + 8,
+            right: AppSpacing.sm,
+            child: const ThemeModeMenu(),
+          ),
+        ],
       ),
     );
   }
 
   void _onStepTap(BuildContext context, WidgetRef ref, CareerStep step) {
     if (step.status == CareerStepStatus.locked) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(
-              'Complete Step ${step.stepNumber - 1} to unlock Step ${step.stepNumber}!',
-            ),
-          ),
-        );
+      showTopToast(
+        context,
+        message:
+            'Complete Step ${step.stepNumber - 1} to unlock Step ${step.stepNumber}!',
+        tone: AppToastTone.warning,
+        icon: Icons.lock_rounded,
+      );
       return;
     }
 
@@ -203,220 +205,6 @@ class CareerScreen extends ConsumerWidget {
             ),
           );
         },
-        onComplete: step.status == CareerStepStatus.completed
-            ? null
-            : () async {
-                Navigator.of(sheetContext).pop();
-                await ref
-                    .read(careerProgressProvider.notifier)
-                    .markCompleted(step.id);
-              },
-      ),
-    );
-  }
-}
-
-class _CareerHeroCard extends StatelessWidget {
-  final int completed;
-  final int total;
-  final int earnedStars;
-  final int maxStars;
-  final int? nextMilestoneStep;
-
-  const _CareerHeroCard({
-    required this.completed,
-    required this.total,
-    required this.earnedStars,
-    required this.maxStars,
-    this.nextMilestoneStep,
-  });
-
-  String _rankTitle(double ratio) {
-    if (ratio >= 1.0) return 'Legend';
-    if (ratio >= 0.65) return 'Master';
-    if (ratio >= 0.30) return 'Scholar';
-    return 'Explorer';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.themeColors;
-    final styles = context.appTextStyles;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final ratio = total == 0 ? 0.0 : (completed / total).clamp(0.0, 1.0);
-    final percent = (ratio * 100).round();
-    final rank = _rankTitle(ratio);
-
-    return ClipRRect(
-      borderRadius: AppDimensions.radiusCard,
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: AppDimensions.radiusCard,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: isDark
-                ? [
-                    colors.primary.withValues(alpha: 0.34),
-                    const Color(0xFF1A1F3C),
-                    colors.surfaceElevated,
-                  ]
-                : [
-                    colors.primary.withValues(alpha: 0.18),
-                    const Color(0xFFEEF2FF),
-                    colors.surface,
-                  ],
-          ),
-          border: Border.all(
-            color: colors.primary.withValues(alpha: isDark ? 0.52 : 0.35),
-            width: 1.4,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: colors.primary.withValues(alpha: isDark ? 0.22 : 0.10),
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              right: -28,
-              top: -28,
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      colors.primary.withValues(alpha: 0.26),
-                      colors.primary.withValues(alpha: 0.0),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            Padding(
-              padding: AppSpacing.paddingMd,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: colors.primary.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.military_tech_rounded,
-                              size: 15,
-                              color: AppColors.coinGold,
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              rank.toUpperCase(),
-                              style: styles.labelSmall.copyWith(
-                                color: colors.primary,
-                                fontWeight: FontWeight.w900,
-                                letterSpacing: 0.6,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppSpacing.sm,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.coinGold.withValues(
-                            alpha: isDark ? 0.16 : 0.14,
-                          ),
-                          borderRadius: BorderRadius.circular(999),
-                          border: Border.all(
-                            color: AppColors.coinGold.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.star_rounded,
-                              size: 15,
-                              color: AppColors.coinGold,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              '$earnedStars/$maxStars',
-                              style: styles.labelSmall.copyWith(
-                                color: isDark
-                                    ? AppColors.coinGold
-                                    : const Color(0xFFB45309),
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    total == 0
-                        ? 'Loading journey...'
-                        : '$completed / $total steps mastered ($percent%)',
-                    style: styles.titleMedium.copyWith(
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
-                  AppProgressBar(
-                    value: ratio,
-                    height: 10,
-                    accentColor: colors.primary,
-                    trackColor: colors.border.withValues(alpha: 0.5),
-                    semanticLabel: 'Career progress',
-                  ),
-                  if (nextMilestoneStep != null) ...[
-                    const SizedBox(height: AppSpacing.sm),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.emoji_events_rounded,
-                          size: 14,
-                          color: AppColors.coinGold,
-                        ),
-                        const SizedBox(width: 5),
-                        Text(
-                          'Next milestone: Step $nextMilestoneStep (+50 Coins, +10 Gems)',
-                          style: styles.caption.copyWith(
-                            color: colors.textSecondary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -424,9 +212,16 @@ class _CareerHeroCard extends StatelessWidget {
 
 class _StickyPlayBar extends StatelessWidget {
   final CareerStep step;
+  final int completedCount;
+  final int totalCount;
   final VoidCallback onPlay;
 
-  const _StickyPlayBar({required this.step, required this.onPlay});
+  const _StickyPlayBar({
+    required this.step,
+    required this.completedCount,
+    required this.totalCount,
+    required this.onPlay,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -462,8 +257,8 @@ class _StickyPlayBar extends StatelessWidget {
             ),
             child: Center(
               child: Text(
-                '${step.stepNumber}',
-                style: styles.titleMedium.copyWith(
+                '$completedCount / $totalCount',
+                style: styles.labelSmall.copyWith(
                   color: colors.primary,
                   fontWeight: FontWeight.w900,
                 ),
@@ -523,13 +318,11 @@ class _CareerStepSheet extends StatelessWidget {
   final CareerStep step;
   final bool milestoneClaimed;
   final VoidCallback onPlay;
-  final VoidCallback? onComplete;
 
   const _CareerStepSheet({
     required this.step,
     required this.milestoneClaimed,
     required this.onPlay,
-    this.onComplete,
   });
 
   @override
@@ -630,15 +423,6 @@ class _CareerStepSheet extends StatelessWidget {
               label: 'Play Step Quiz',
               onPressed: onPlay,
             ),
-            if (onComplete != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              AppButton(
-                key: const Key('career_step_complete'),
-                label: 'Mark Step Complete',
-                variant: AppButtonVariant.secondary,
-                onPressed: onComplete,
-              ),
-            ],
           ],
         ),
       ),

@@ -7,6 +7,7 @@ import '../../analytics/presentation/analytics_providers.dart';
 import '../../authentication/presentation/providers/auth_providers.dart';
 import '../../streaks/domain/entities/streak.dart';
 import '../../streaks/presentation/providers/streak_providers.dart';
+import '../../../shared/widgets/app_top_toast.dart';
 import '../application/reminders_controller.dart';
 
 /// Wraps the home screen. While the app is open it:
@@ -95,15 +96,13 @@ class _ReminderHostState extends ConsumerState<ReminderHost>
     }
     final granted = await controller.enable();
     if (!mounted || granted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Notifications are blocked. You can allow them in your phone settings.',
-          ),
-        ),
-      );
+    showTopToast(
+      context,
+      message:
+          'Notifications are blocked. You can allow them in your phone settings.',
+      tone: AppToastTone.warning,
+      icon: Icons.notifications_off_rounded,
+    );
   }
 
   @override

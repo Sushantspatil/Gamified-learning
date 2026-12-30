@@ -7,6 +7,7 @@ import '../../../../app/motion/app_motion.dart';
 import '../../../../app/router/route_names.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/animated_login_button.dart';
@@ -105,9 +106,11 @@ class _SignupScreenState extends ConsumerState<SignupScreen>
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
+    showTopToast(
+      context,
+      message: message,
+      tone: AppToastTone.error,
+    );
   }
 
   String _errorMessage(Object error) {

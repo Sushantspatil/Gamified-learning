@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../character3d/presentation/character_3d_view.dart';
 import '../../../character3d/presentation/character_glow.dart';
@@ -105,20 +106,15 @@ class _ShopScreenState extends ConsumerState<ShopScreen> {
         _preview(product);
         _character.play(Character3dAction.cheer);
       }
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(
-          SnackBar(
-            content: Text(message),
-            action: bought && wearable
-                ? SnackBarAction(
-                    label: 'Wear it now',
-                    onPressed: () =>
-                        ref.read(rewardsProvider.notifier).equip(product.id),
-                  )
-                : null,
-          ),
-        );
+      showTopToast(
+        context,
+        message: message,
+        tone: bought ? AppToastTone.success : AppToastTone.info,
+        actionLabel: bought && wearable ? 'Wear it now' : null,
+        onAction: bought && wearable
+            ? () => ref.read(rewardsProvider.notifier).equip(product.id)
+            : null,
+      );
     } finally {
       _busy = false;
     }

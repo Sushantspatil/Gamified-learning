@@ -5,9 +5,9 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/motion/app_motion.dart';
 import '../../../../app/router/route_names.dart';
-import '../../../../app/theme/app_dimensions.dart';
 import '../../../../app/theme/app_theme_colors.dart';
 import '../../../../core/errors/app_exception.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../providers/auth_providers.dart';
 import '../widgets/animated_login_button.dart';
@@ -197,20 +197,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen>
         _triggerErrorShake();
         final err = next.error;
         final message = err is AppException ? err.message : err.toString();
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(message),
-              duration: const Duration(seconds: 6),
-              backgroundColor: colors.surfaceElevated,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: AppDimensions.radiusMd,
-                side: BorderSide(color: colors.error, width: 1),
-              ),
-            ),
-          );
+        showTopToast(
+          context,
+          message: message,
+          tone: AppToastTone.error,
+          duration: const Duration(seconds: 6),
+        );
       }
     });
 

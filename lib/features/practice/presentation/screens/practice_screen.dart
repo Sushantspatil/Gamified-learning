@@ -14,6 +14,7 @@ import '../../../../app/theme/app_typography.dart';
 import '../../../../shared/widgets/app_button.dart';
 import '../../../../shared/widgets/app_card.dart';
 import '../../../../shared/widgets/app_pressable.dart';
+import '../../../../shared/widgets/app_top_toast.dart';
 import '../../../../shared/widgets/game_scaffold.dart';
 import '../../../../shared/widgets/theme_mode_menu.dart';
 import '../../../../core/errors/app_exception.dart';
@@ -219,12 +220,10 @@ class _PlaySetupScreenState extends ConsumerState<PlaySetupScreen> {
     } catch (e) {
       if (!mounted) return;
       final errorMessage = _resolveUserFriendlyError(e, mode);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMessage),
-          backgroundColor: Theme.of(context).colorScheme.error,
-          behavior: SnackBarBehavior.floating,
-        ),
+      showTopToast(
+        context,
+        message: errorMessage,
+        tone: AppToastTone.error,
       );
     } finally {
       if (mounted) {

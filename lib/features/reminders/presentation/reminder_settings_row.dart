@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/theme/app_spacing.dart';
 import '../../../app/theme/app_theme_colors.dart';
 import '../../../app/theme/app_typography.dart';
+import '../../../shared/widgets/app_top_toast.dart';
 import '../application/reminders_controller.dart';
 
 /// The "Daily Reminders" switch for the profile settings. Left out on devices
@@ -59,15 +60,13 @@ class ReminderSettingsRow extends ConsumerWidget {
                 }
                 final granted = await controller.enable();
                 if (granted || !context.mounted) return;
-                ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Notifications are blocked. You can allow them in your phone settings.',
-                      ),
-                    ),
-                  );
+                showTopToast(
+                  context,
+                  message:
+                      'Notifications are blocked. You can allow them in your phone settings.',
+                  tone: AppToastTone.warning,
+                  icon: Icons.notifications_off_rounded,
+                );
               },
             ),
           ],
