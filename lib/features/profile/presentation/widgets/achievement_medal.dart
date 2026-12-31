@@ -21,10 +21,13 @@ class AchievementMedalWidget extends StatelessWidget {
   String get _assetPath => switch (artwork) {
     AchievementArtwork.firstSpark => 'assets/achievements/ach_1.png',
     AchievementArtwork.arenaContender => 'assets/achievements/ach_2.png',
+    AchievementArtwork.quizVeteran => 'assets/achievements/ach_3.png',
     AchievementArtwork.grandChampion => 'assets/achievements/ach_4.png',
     AchievementArtwork.flameKeeper => 'assets/achievements/ach_5.png',
     AchievementArtwork.unstoppable => 'assets/achievements/ach_6.png',
     AchievementArtwork.careerConqueror => 'assets/achievements/ach_7.png',
+    AchievementArtwork.starCollector => 'assets/achievements/ach_8.png',
+    AchievementArtwork.risingStar => 'assets/achievements/ach_9.png',
     AchievementArtwork.luckySpinner => 'assets/achievements/ach_10.png',
   };
 
